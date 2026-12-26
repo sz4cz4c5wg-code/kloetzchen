@@ -60,7 +60,7 @@ table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 #joker{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px}
 td.f.j,.win td.f.j{background:#f59e0b}
 #stats{display:none}main.stats #stats{display:block}
-main.stats>:not(h1):not(#tabs):not(#stats){display:none!important}
+main.stats>:not(h1):not(#tabs):not(#stats):not(#upd){display:none!important}
 h2{font-size:18px;margin:14px 0 6px}table.st{width:100%;font-size:13px;touch-action:pan-y}
 table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;color:var(--ink);padding:6px 3px}table.st th{padding:4px 3px}
 </style>
@@ -68,7 +68,9 @@ table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;co
 <body>
 <main>
 <h1>Klötzchen</h1>
+<div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
 <nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button></nav>
+<div class="card" id="acc"></div>
 <section id="stats" class="card"></section>
 <nav id="sizes"></nav>
 <nav id="levels"></nav>
@@ -136,8 +138,10 @@ function make(){
 }
 const best=v=>{try{if(v)localStorage['klotz'+n+'-'+cur]=v;return +localStorage['klotz'+n+'-'+cur]||0}catch{return 0}};
 function newGame(seed,lv=level){
-  cur=lv;
-  pause();inRace=null;daily=null;rnd=seed===undefined?Math.random:seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
+  pause();cur=lv;inRace=null;daily=null;start=0;
+  let sv;slot=n+'-'+cur;
+  if(seed===undefined){sv=(load('klotzSaves')||{})[slot];seed=sv?sv.seed:Math.random()*1e9|0}
+  sd=seed;rnd=seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
   const cls=(y,x)=>x&&x%5==0?'v':'';
@@ -145,23 +149,38 @@ function newGame(seed,lv=level){
   g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.replace(/ /g,'<br>')}</th>`).join('')}</tr>`+
   rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
   show();check();
+  if(sv)restore(sv);
 }
 let inRace=null,daily=null;
 function fmt(s){return `${s/60|0}:${String(s%60).padStart(2,'0')} min`}
 // Die Zeit des Tagesrätsels läuft nur, solange es sichtbar ist.
-let away=false;
+// Spielstände: ein Platz je Kategorie. Die Uhr steht, solange nichts zu sehen ist.
+let away=false,held=0,slot,sd;
+function load(k){try{return JSON.parse(localStorage[k]||'null')}catch{return null}}
+function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
+function keep(v){const a=load('klotzSaves')||{};if(v)a[slot]=v;else delete a[slot];save('klotzSaves',a)}
 function pause(){
-  if(!daily||away)return;
-  const d=load('klotzDaily');
-  if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used:Date.now()-start});
+  if(!start||away||inRace)return;
+  const used=Math.round((Date.now()-start)/1000)*1000;
+  keep(done?null:{seed:sd,day:daily,lives,joker,used,cells:[...$('grid').querySelectorAll('td')].map(t=>['f','x','e','j'].filter(c=>t.classList.contains(c)).join(' '))});
+  const d=daily&&load('klotzDaily');
+  if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used});
+}
+function restore(v){
+  $('grid').querySelectorAll('td').forEach((t,i)=>{
+    const c=(v.cells[i]||'').split(' ').filter(Boolean);
+    if(c.length)t.classList.add(...c);
+    state[t.dataset.y][t.dataset.x]=c.includes('f')?1:c.includes('x')?2:0;
+  });
+  lives=v.lives;joker=v.joker;start=Date.now()-v.used;clearInterval(tick);tick=setInterval(show,1000);show();
 }
 let inStats=false;
 function awake(on){
-  if(!on){pause();away=true;return}
+  if(!on){if(!away){pause();held=start&&!done?Date.now()-start:0;away=true}return}
+  if(!away)return;
   away=false;
-  if(!daily)return;
-  const d=load('klotzDaily');
-  if(d&&d.day===daily&&!d.time){start=Date.now()-(d.used||0);show()}
+  if(held&&!inRace)start=Date.now()-held;
+  show();
 }
 document.addEventListener('visibilitychange',()=>awake(!document.hidden&&!inStats));
 function show(){
@@ -188,7 +207,7 @@ function set(td){
     if(lives)$('info').textContent='❌ Falsch! Ein Leben weg.';
     return;
   }
-  put(td,paint);check();
+  put(td,paint);check();pause();
 }
 function useJoker(){
   if(done||!joker)return;
@@ -253,7 +272,7 @@ for(const s of [5,10,15]){
   b.onclick=()=>{pick(s);newGame()};
   $('sizes').append(b);
 }
-$('new').onclick=()=>newGame();
+$('new').onclick=()=>{slot=n+'-'+level;keep(null);if(!daily)start=0;newGame()};
 ['Leicht','Mittel','Schwer'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;b.ariaPressed=i===level;
   b.onclick=()=>{level=i;[...$('levels').children].forEach(c=>c.ariaPressed=c===b);newGame()};
@@ -261,7 +280,7 @@ $('new').onclick=()=>newGame();
 });
 $('joker').onclick=useJoker;
 $('reset').onclick=()=>{
-  clearInterval(tick);done=false;lives=3;joker=true;paint=null;
+  clearInterval(tick);done=false;lives=3;joker=true;paint=null;keep(null);
   state=state.map(r=>r.map(()=>0));
   $('grid').className='';
   $('grid').querySelectorAll('td').forEach(td=>td.classList.remove('f','x','e','j'));
@@ -335,18 +354,19 @@ function render(){
 const SB_URL='https://zildomfxmjbsuecghlxe.supabase.co';   // z. B. https://abcd.supabase.co
 const SB_KEY='sb_publishable_pKKY9ASVsm0g-h2vdy8B0Q_aPx5OE3U';   // Publishable Key (niemals den Secret Key!)
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
-const load=k=>{try{return JSON.parse(localStorage[k]||'null')}catch{return null}};
-const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
 const api=(q,o={})=>fetch(SB_URL+'/rest/v1/scores'+q,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'}});
 let device=load('klotzDevice');
 if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('klotzDevice',device)}
 function enterDaily(){
   const day=today();
   pick(10);newGame(+day.replaceAll('-',''),1);daily=day;
+  slot='daily';
+  const sv=(load('klotzSaves')||{}).daily;
+  if(sv&&sv.day===day)restore(sv);
   let d=load('klotzDaily');
   if(!d||d.day!==day)d={day,used:0,time:0};
   start=Date.now()-(d.used||0);save('klotzDaily',d);
-  tick=setInterval(show,1000);show();
+  clearInterval(tick);tick=setInterval(show,1000);show();
   $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${fmt(d.time)}`:'Die Zeit läuft!';
   ranking();
 }
@@ -362,7 +382,7 @@ async function ranking(){
   const day=today(),d=load('klotzDaily');
   try{
     if(d&&d.day===day&&d.time&&!d.sent){
-      const r=await api('',{method:'POST',body:JSON.stringify({day,device,av,time:d.time,name:$('name').value.trim().slice(0,16)||'Anonym'})});
+      const r=await api('',{method:'POST',body:JSON.stringify({day,device:user?user.name:device,av,time:d.time,name:user?user.name:$('name').value.trim().slice(0,16)||'Anonym'})});
       if(r.ok||r.status===409)save('klotzDaily',{...d,sent:true});
     }
     const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
@@ -396,6 +416,84 @@ for(const [id,on] of [['tabGame',false],['tabStats',true]])$(id).onclick=()=>{
   $('tabGame').ariaPressed=!on;$('tabStats').ariaPressed=on;
 };
 ranking();
+
+// Konto: Spielstand in der Datenbank
+let user=load('kUser');
+const rpc=async(f,body,o={})=>{
+  const r=await fetch(SB_URL+'/rest/v1/rpc/klotz_'+f,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),...o});
+  if(!r.ok)throw r.status;
+  const t=await r.text();return t?JSON.parse(t):null;
+};
+const mine_=()=>Object.keys(localStorage).filter(k=>k.startsWith('klotz')&&k!=='klotzDevice');
+const dump=()=>Object.fromEntries(mine_().sort().map(k=>[k,localStorage[k]]));
+let last=load('kLast'),ready=false;
+async function push(){
+  if(!user||!ready)return;
+  const data=dump(),text=JSON.stringify(data);
+  if(text===last)return;
+  try{await rpc('save',{p_token:user.token,p_data:data},{keepalive:text.length<60000});last=text;save('kLast',text)}catch{}
+}
+function replace(data){
+  away=true;ready=false;
+  mine_().forEach(k=>localStorage.removeItem(k));
+  Object.entries(data).forEach(([k,v])=>localStorage[k]=v);
+  save('kLast',JSON.stringify(dump()));location.reload();
+}
+function account(msg=''){
+  $('acc').innerHTML=user?'<b></b> <button id="out">Abmelden</button><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
+  $('acc').querySelector('p').textContent=msg;
+  if(user){
+    $('acc').querySelector('b').textContent='👤 '+user.name;
+    $('out').onclick=async()=>{
+      awake(false);await push();
+      if(JSON.stringify(dump())!==last){away=false;return account('Kein Netz, Abmelden gerade nicht möglich.')}
+      localStorage.removeItem('kUser');replace({});
+    };
+    return;
+  }
+  for(const [id,f] of [['in','login'],['reg','register']])$(id).onclick=async()=>{
+    const name=$('un').value.trim().toLowerCase(),pw=$('pw').value;
+    if(name.length<3||pw.length<6)return account('Name mindestens 3, Passwort mindestens 6 Zeichen.');
+    try{
+      const token=await rpc(f,{p_name:name,p_pw:pw});
+      if(!token)return account('Name oder Passwort falsch.');
+      const data=f==='login'?await rpc('load',{p_token:token}):null;
+      awake(false);save('kUser',{name,token});user={name,token};
+      if(data&&Object.keys(data).length)return replace(data);
+      away=false;ready=true;last=null;await push();account();
+    }catch(e){account(e===409?'Der Name ist schon vergeben.':'Das hat nicht geklappt.')}
+  };
+}
+account();
+(async()=>{
+  if(!user)return;
+  // Ohne ungesicherte Änderungen gilt der Stand aus dem Konto
+  const clean=JSON.stringify(dump())===last;
+  try{
+    const data=await rpc('load',{p_token:user.token});
+    if(clean&&data&&Object.keys(data).length&&JSON.stringify(Object.fromEntries(Object.keys(data).sort().map(k=>[k,data[k]])))!==last)return replace(data);
+    ready=true;
+  }catch{}
+})();
+setInterval(push,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
+
+// Bei jeder neuen Version wird diese Zahl erhöht.
+const VERSION=2;
+async function checkUpdate(){
+  try{
+    const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
+    const m=r.ok&&(await r.text()).match(/const VERSION=(\d+);/);
+    if(m&&+m[1]>VERSION)$('upd').hidden=false;
+  }catch{}
+}
+$('reload').onclick=async()=>{
+  awake(false);await push();
+  location.replace(location.pathname+'?v='+Date.now());
+};
+checkUpdate();
+setInterval(checkUpdate,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 (async()=>{
   const db=await window.claude?.use('db'),user=await window.claude?.use('user');
