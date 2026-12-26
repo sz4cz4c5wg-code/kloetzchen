@@ -60,9 +60,13 @@ table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 #joker{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px}
 td.f.j,.win td.f.j{background:#f59e0b}
 #stats{display:none}main.stats #stats{display:block}
-main.stats>:not(h1):not(#tabs):not(#stats):not(#upd){display:none!important}
+main.stats>:not(h1):not(#tabs):not(#stats):not(#upd):not(#reports){display:none!important}
 h2{font-size:18px;margin:14px 0 6px}table.st{width:100%;font-size:13px;touch-action:pan-y}
 table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;color:var(--ink);padding:6px 3px}table.st th{padding:4px 3px}
+#acc b{display:inline-flex;align-items:center;gap:8px;margin-right:12px;vertical-align:middle}#acc b svg{width:44px;height:58px}
+#reports{display:none}main.stats #reports{display:block}
+#list{list-style:none;padding:0;text-align:left}#list li{border-radius:10px;overflow-wrap:anywhere}
+textarea{display:block;width:92%;margin:8px auto;font:16px system-ui;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -88,6 +92,10 @@ table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;co
 <button id="mark" aria-pressed="false" aria-label="Markieren">×</button>
 </nav>
 <nav><button id="reset">↺ Neustart</button><button id="new">Neues Rätsel</button></nav>
+<nav><button id="bug">🐞 Fehler melden</button><button id="wish">💡 Wunsch</button></nav>
+<div id="fb" class="card" hidden><b id="fbTitle"></b><textarea id="fbText" rows="4" maxlength="1000"></textarea><nav><button id="fbSend">Senden</button><button id="fbClose">Abbrechen</button></nav></div>
+<p id="fbMsg" role="status"></p>
+<section id="reports" class="card"><h2>Fehler &amp; Wünsche</h2><button id="copy">📋 Für Claude kopieren</button><ul id="list"></ul></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -292,21 +300,33 @@ newGame();
 const SKIN=['#ffdbb5','#f1c27d','#c68642','#8d5524','#5c3a21'];
 const HC=['#1f1a17','#6b3e26','#e8b84a','#c2410c','#9ca3af','#8b5cf6'];
 const SHIRT=['#4f46e5','#0d9488','#e11d48','#f59e0b','#0284c7','#334155'];
-const PARTS=[['Haut',SKIN],['Frisur',['Kurz','Lang','Dutt','Locken','Glatze']],['Haarfarbe',HC],['Oberteil',SHIRT],['Extra',['Ohne','Brille','Sonnenbrille','Bart','Cap']]];
+const PARTS=[['Haut',SKIN],['Frisur',['Kurz','Lang','Dutt','Locken','Glatze']],['Haarfarbe',HC],['Oberteil',SHIRT],['Extra',['Ohne','Brille','Sonnenbrille','Bart','Cap','Schnurrbart','Clownsnase','Herzbrille']],['Hut',['Ohne','Partyhut','Katzenohren','Hasenohren','Krone','Propeller','Zauberhut']],['Shirtmuster',['Uni','Streifen','Punkte','Herz','Stern']],['Mund',['Lächeln','Lachen','Zunge','Staunen']]];
 const norm=a=>PARTS.map(([,l],i)=>(Math.abs(Math.trunc(+a?.[i]))||0)%l.length);
 function avatar(a){
-  const [sk,h,c,sh,x]=norm(a),H=HC[c],o=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${H}"/>`,top=`<path d="M12 22Q11 6 24 6t12 16q-4-2-6-8-7 7-18 8z" fill="${H}"/>`;
+  const [sk,h,c,sh,x,hat,pt,mo]=norm(a),H=HC[c],o=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${H}"/>`,top=`<path d="M12 22Q11 6 24 6t12 16q-4-2-6-8-7 7-18 8z" fill="${H}"/>`;
   const back=h===1?`<path d="M10 42V20Q10 5 24 5t14 15v22z" fill="${H}"/>`:'';
   const hair=['',top,top,top+o(24,5,5),o(14,15,5)+o(18,9,6)+o(26,8,6)+o(33,12,5)+o(36,18,4)];
   const front=[top,top,hair[3],hair[4],''][h];
   const ex=['',`<g fill="none" stroke="#111827" stroke-width="1.3"><circle cx="19" cy="23" r="4"/><circle cx="29" cy="23" r="4"/><path d="M23 23h2"/></g>`,`<path d="M14 20h20v2q-1 6-6 5l-4-5-4 5q-5 1-6-5z" fill="#111827"/>`,`<path d="M13 25q1 14 11 14t11-14q-5 6-11 4-6 2-11-4z" fill="${H}"/><path d="M20 31q4 4 8 0z" fill="#fff"/>`,`<path d="M12 17Q12 5 24 5t12 12z" fill="${SHIRT[sh]}"/><path d="M30 16h13" stroke="${SHIRT[sh]}" stroke-width="3" stroke-linecap="round"/>`][x];
-  return `<svg viewBox="0 0 48 56" aria-hidden="true">${back}<path d="M6 56q0-18 18-18t18 18z" fill="${SHIRT[sh]}"/><path d="M20 32h8v8q-4 4-8 0z" fill="${SKIN[sk]}"/><circle cx="24" cy="22" r="13" fill="${SKIN[sk]}"/>${front}<circle cx="19" cy="23" r="1.7" fill="#111827"/><circle cx="29" cy="23" r="1.7" fill="#111827"/><path d="M20 30q4 3 8 0" fill="none" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>${ex}</svg>`;
+  const HATS=['','<path d="M16 12L24-7l8 19z" fill="#ec4899"/><path d="M20 3l9 3M18 8l13 3" stroke="#fde047" stroke-width="2"/><circle cx="24" cy="-6" r="2.5" fill="#22d3ee"/>',`<path d="M11 18L12 1l11 9zM37 18L36 1 25 10z" fill="${H}"/><path d="M14 11V6l5 4zM34 11V6l-5 4z" fill="#f9a8d4"/>`,'<g fill="#fff" stroke="#9ca3af"><ellipse cx="17" cy="3" rx="4" ry="10"/><ellipse cx="31" cy="3" rx="4" ry="10"/></g><path d="M17-3v10M31-3v10" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/>','<path d="M13 13l1-13 6 7 4-9 4 9 6-7 1 13z" fill="#facc15" stroke="#a16207"/>','<path d="M13 15Q14 5 24 5t11 10z" fill="#ef4444"/><path d="M24 5v-7" stroke="#334155" stroke-width="2"/><path d="M24-2q-9-5-11 0 4 4 11 0 7 4 11 0-2-5-11 0z" fill="#22d3ee"/>','<path d="M8 15h32L30 12 27-7 17 12z" fill="#6d28d9"/><circle cx="23" cy="5" r="2" fill="#fde047"/>'];
+  const PATS=['','<path d="M11 45h26M8 50h32M6 55h36" stroke="#fff" stroke-width="2.5"/>','<g fill="#fff"><circle cx="14" cy="47" r="2"/><circle cx="23" cy="52" r="2"/><circle cx="33" cy="46" r="2"/><circle cx="11" cy="54" r="2"/><circle cx="37" cy="53" r="2"/></g>','<path d="M24 54l-6-6q-1-5 3-5 2 0 3 2 1-2 3-2 4 0 3 5z" fill="#fb7185" stroke="#fff"/>','<path d="M24 42l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#fde047"/>'];
+  const MOUTHS=['<path d="M20 30q4 3 8 0" fill="none" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>','<path d="M19 29h10q-1 6-5 6t-5-6z" fill="#7f1d1d"/>','<path d="M19 30q5 3 10 0" fill="none" stroke="#7f1d1d" stroke-width="1.5"/><path d="M22 31h5q0 7-2.500 6t-2.500-6z" fill="#fb7185"/>','<ellipse cx="24" cy="31" rx="2.5" ry="3" fill="#7f1d1d"/>'];
+  const more=['','','','','',`<path d="M24 28q-4-3-10 2 6 3 10-1 4 4 10 1-6-5-10-2z" fill="${H}"/>`,'<circle cx="24" cy="26" r="3.5" fill="#ef4444"/>','<g fill="#ec4899"><path d="M19 28l-5-5q-1-4 2-4l3 2 3-2q3 0 2 4zM29 28l-5-5q-1-4 2-4l3 2 3-2q3 0 2 4z"/></g>'];
+  return `<svg viewBox="0 -8 48 64" aria-hidden="true">${back}<path d="M6 56q0-18 18-18t18 18z" fill="${SHIRT[sh]}"/>${PATS[pt]}<path d="M20 32h8v8q-4 4-8 0z" fill="${SKIN[sk]}"/><circle cx="24" cy="22" r="13" fill="${SKIN[sk]}"/>${front}<circle cx="19" cy="23" r="1.7" fill="#111827"/><circle cx="29" cy="23" r="1.7" fill="#111827"/>${MOUTHS[mo]}${ex||more[x]}${HATS[hat]}</svg>`;
 }
 let av=PARTS.map(([,l])=>Math.random()*l.length|0);
 try{const p=JSON.parse(localStorage.klotzAv||'null');if(p)av=norm(p);$('name').value=localStorage.klotzName||''}catch{}
 function choose(v){av=v;face();if(inRace&&mine)report(done)}
+// Gleiches Icon und gleicher Name wie beim Login
+function badge(){
+  const u=load('kUser'),b=$('acc').querySelector('b');
+  $('name').hidden=!!u;
+  if(u)$('name').value=u.name;
+  if(u&&b){b.innerHTML=avatar(av);b.append(u.name)}
+}
 function face(){
   $('me').innerHTML=$('big').innerHTML=avatar(av);
+  badge();
   try{localStorage.klotzAv=JSON.stringify(av)}catch{}
   $('parts').replaceChildren(...PARTS.map(([t,l],i)=>{
     const row=document.createElement('fieldset');row.innerHTML=`<legend>${t}</legend>`;
@@ -411,7 +431,7 @@ function renderStats(){
     `<h2>Spiele pro Tag</h2><p>Im Schnitt ${(sum/days.length).toFixed(1).replace('.',',')} an Spieltagen</p>`+table(['Tag','Spiele'],days.slice(0,14).map(d=>[d.split('-').reverse().join('.'),st.days[d]]));
 }
 for(const [id,on] of [['tabGame',false],['tabStats',true]])$(id).onclick=()=>{
-  inStats=on;awake(!on);if(on)renderStats();
+  inStats=on;awake(!on);if(on){renderStats();reports()}
   document.querySelector('main').classList.toggle('stats',on);
   $('tabGame').ariaPressed=!on;$('tabStats').ariaPressed=on;
 };
@@ -443,7 +463,7 @@ function account(msg=''){
   $('acc').innerHTML=user?'<b></b> <button id="out">Abmelden</button><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
   $('acc').querySelector('p').textContent=msg;
   if(user){
-    $('acc').querySelector('b').textContent='👤 '+user.name;
+    badge();
     $('out').onclick=async()=>{
       awake(false);await push();
       if(JSON.stringify(dump())!==last){away=false;return account('Kein Netz, Abmelden gerade nicht möglich.')}
@@ -479,7 +499,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=2;
+const VERSION=4;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -494,6 +514,46 @@ $('reload').onclick=async()=>{
 checkUpdate();
 setInterval(checkUpdate,300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
+// Meldungen
+let kind='Fehler',all=[];
+const fbApi=(q,o={})=>fetch(SB_URL+'/rest/v1/feedback'+q,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'}});
+const openFb=k=>{
+  kind=k;$('fb').hidden=false;$('fbMsg').textContent='';
+  $('fbTitle').textContent=k==='Fehler'?'Was ist passiert?':'Was wünschst du dir?';
+  $('fbText').focus();
+};
+$('bug').onclick=()=>openFb('Fehler');
+$('wish').onclick=()=>openFb('Wunsch');
+$('fbClose').onclick=()=>$('fb').hidden=true;
+$('fbSend').onclick=async()=>{
+  const text=$('fbText').value.trim();
+  if(text.length<3){$('fbMsg').textContent='Bitte beschreibe es kurz.';return}
+  const info=`v${VERSION}, ${daily?'Tagesrätsel':n+'×'+n+' Stufe '+(cur+1)}, ${navigator.userAgent}`.slice(0,300);
+  $('fbSend').disabled=true;
+  try{
+    const r=await fbApi('',{method:'POST',body:JSON.stringify({kind,text,info,name:user?user.name:$('name').value.trim().slice(0,16)||'Anonym'})});
+    if(!r.ok)throw 0;
+    $('fbText').value='';$('fb').hidden=true;$('fbMsg').textContent='Danke, ist angekommen!';
+  }catch{$('fbMsg').textContent='Senden hat nicht geklappt. Dein Text bleibt stehen.'}
+  $('fbSend').disabled=false;
+};
+const line=f=>`[${f.kind}] ${f.name}, ${f.created.slice(0,10)}: ${f.text} (${f.info})`;
+async function reports(){
+  try{
+    const r=await fbApi('?select=created,kind,name,text,info&order=created.desc&limit=50');
+    if(!r.ok)throw 0;
+    all=await r.json();
+    $('list').replaceChildren(...all.map(f=>{const li=document.createElement('li');li.textContent=`${f.kind==='Fehler'?'🐞':'💡'} ${f.name}: ${f.text}`;return li}));
+    if(!all.length)$('list').textContent='Noch keine Meldungen.';
+  }catch{$('list').textContent='Meldungen gerade nicht erreichbar.'}
+}
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText('Fehler und Wünsche zu Klötzchen:\n'+all.map(line).join('\n'));
+    $('copy').textContent='✅ Kopiert';
+  }catch{$('copy').textContent='Kopieren nicht möglich'}
+};
 
 (async()=>{
   const db=await window.claude?.use('db'),user=await window.claude?.use('user');
