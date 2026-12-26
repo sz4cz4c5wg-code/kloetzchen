@@ -51,18 +51,21 @@ button.fig[aria-pressed=true]{background:var(--bg)}
 html{background:var(--bg)}
 h1{background:linear-gradient(120deg,#0b6e75,#14979c)}
 main{padding:8px 4px}.card{padding:8px 2px}th{padding:1px;word-spacing:-1px}
+*{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
 <main>
 <h1>Nonogramm</h1>
 <nav id="sizes"></nav>
+<nav id="levels"></nav>
 <details id="profile"><summary><span id="me"></span> Mein Profil</summary>
 <div id="big"></div>
 <input id="name" maxlength="16" placeholder="Dein Name" aria-label="Dein Name">
 <div id="parts"></div></details>
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
-<div class="card"><button id="daily">📅 Tagesrätsel 15×15</button><p id="dayinfo"></p><ol id="day"></ol></div>
+<div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
 <div class="card"><p><span id="lives"></span> <button id="joker">🃏 Joker</button></p>
 <table id="grid"></table></div>
@@ -108,16 +111,20 @@ function solvable(r,c){
 }
 let rnd=Math.random;
 const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// Mehr gefüllte Felder = leichter
+const DENS=[.72,.64,.54];
+let level=1,cur=1;
 function make(){
   for(;;){
-    const g=Array.from({length:n},()=>Array.from({length:n},()=>rnd()<.58?1:0));
+    const g=Array.from({length:n},()=>Array.from({length:n},()=>rnd()<DENS[cur]?1:0));
     rows=g.map(r=>clue(parseInt(r.join(''),2)));
     cols=g.map((_,x)=>clue(parseInt(g.map(r=>r[x]).join(''),2)));
     if(solvable(rows,cols)){sol=g;return}
   }
 }
-const best=v=>{try{if(v)localStorage['nono'+n]=v;return +localStorage['nono'+n]||0}catch{return 0}};
-function newGame(seed){
+const best=v=>{try{if(v)localStorage['nono'+n+'-'+cur]=v;return +localStorage['nono'+n+'-'+cur]||0}catch{return 0}};
+function newGame(seed,lv=level){
+  cur=lv;
   inRace=null;daily=null;rnd=seed===undefined?Math.random:seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
@@ -201,6 +208,11 @@ for(const s of [5,10,15]){
   $('sizes').append(b);
 }
 $('new').onclick=()=>newGame();
+['Leicht','Mittel','Schwer'].forEach((t,i)=>{
+  const b=document.createElement('button');b.textContent=t;b.ariaPressed=i===level;
+  b.onclick=()=>{level=i;[...$('levels').children].forEach(c=>c.ariaPressed=c===b);newGame()};
+  $('levels').append(b);
+});
 $('joker').onclick=useJoker;
 $('reset').onclick=()=>{
   clearInterval(tick);done=false;lives=3;joker=true;paint=null;
@@ -259,7 +271,7 @@ async function flush(){
   busy=false;flush();
 }
 function enter(){
-  pick(race.n);newGame(race.seed);delete mine.time;inRace=race.id;
+  pick(race.n);newGame(race.seed,race.lv??1);delete mine.time;inRace=race.id;
   start=Date.now();tick=setInterval(show,1000);report(false);render();
 }
 function render(){
@@ -284,28 +296,28 @@ let device=load('nonoDevice');
 if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('nonoDevice',device)}
 function enterDaily(){
   const day=today();
-  let d=load('nonoDaily');
+  let d=load('nonoDaily10');
   if(!d||d.day!==day)d={day,start:0,time:0};
-  pick(15);newGame(+day.replaceAll('-',''));daily=day;
-  start=d.start||Date.now();save('nonoDaily',{...d,start});
+  pick(10);newGame(+day.replaceAll('-',''),1);daily=day;
+  start=d.start||Date.now();save('nonoDaily10',{...d,start});
   tick=setInterval(show,1000);show();
   $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${d.time} s`:'Die Zeit läuft!';
   ranking();
 }
 function solved(){
-  const d=load('nonoDaily')||{day:daily,start,time:0};
+  const d=load('nonoDaily10')||{day:daily,start,time:0};
   if(d.day!==daily||d.time)return;
-  d.time=Math.max(1,Math.floor((Date.now()-d.start)/1000));save('nonoDaily',d);
+  d.time=Math.max(1,Math.floor((Date.now()-d.start)/1000));save('nonoDaily10',d);
   $('dayinfo').textContent=`Deine gewertete Zeit heute: ${d.time} s`;
   ranking();
 }
 async function ranking(){
   if(!SB_URL){$('dayinfo').textContent+=' (Ranking noch nicht eingerichtet)';return}
-  const day=today(),d=load('nonoDaily');
+  const day=today(),d=load('nonoDaily10');
   try{
     if(d&&d.day===day&&d.time&&!d.sent){
       const r=await api('',{method:'POST',body:JSON.stringify({day,device,av,time:d.time,name:$('name').value.trim().slice(0,16)||'Anonym'})});
-      if(r.ok||r.status===409)save('nonoDaily',{...d,sent:true});
+      if(r.ok||r.status===409)save('nonoDaily10',{...d,sent:true});
     }
     const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
     if(!r.ok)throw 0;
@@ -326,13 +338,14 @@ ranking();
   db.doc('race/current').onSnapshot(d=>{race=d.exists?d.data():null;render()},fail);
   db.collection('players').onSnapshot(q=>{players=q.docs.map(d=>d.data());render()},fail);
   $('go').onclick=async()=>{
-    const r={id:Date.now(),seed:Math.random()*1e9|0,n};
+    const r={id:Date.now(),seed:Math.random()*1e9|0,n,lv:level};
     try{await db.doc('race/current').set(r);race=r;enter()}
     catch{$('info').textContent='Du darfst hier kein Rennen starten.'}
   };
   $('join').onclick=enter;
   $('race').hidden=false;
 })();
+for(const e of ["gesturestart","dblclick"])document.addEventListener(e,v=>v.preventDefault(),{passive:false});
 </script>
 </body>
 </html>
