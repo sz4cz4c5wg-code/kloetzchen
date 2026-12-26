@@ -131,7 +131,7 @@ function make(){
 const best=v=>{try{if(v)localStorage['klotz'+n+'-'+cur]=v;return +localStorage['klotz'+n+'-'+cur]||0}catch{return 0}};
 function newGame(seed,lv=level){
   cur=lv;
-  inRace=null;daily=null;rnd=seed===undefined?Math.random:seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
+  pause();inRace=null;daily=null;rnd=seed===undefined?Math.random:seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
   const cls=(y,x)=>x&&x%5==0?'v':'';
@@ -141,12 +141,28 @@ function newGame(seed,lv=level){
   show();check();
 }
 let inRace=null,daily=null;
+function fmt(s){return `${s/60|0}:${String(s%60).padStart(2,'0')} min`}
+// Die Zeit des Tagesrätsels läuft nur, solange es sichtbar ist.
+let away=false;
+function pause(){
+  if(!daily||away)return;
+  const d=load('klotzDaily');
+  if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used:Date.now()-start});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pause();away=true;return}
+  away=false;
+  if(!daily)return;
+  const d=load('klotzDaily');
+  if(d&&d.day===daily&&!d.time){start=Date.now()-(d.used||0);show()}
+});
 function show(){
+  pause();
   const s=start?Math.floor((Date.now()-start)/1000):0,b=best();
   $('lives').innerHTML='<i></i>'.repeat(lives)+'<i class="weg"></i>'.repeat(3-lives);
   $('lives').ariaLabel=`${lives} von 3 Leben`;
   $('joker').disabled=!joker||done;
-  $('info').textContent=(done?(lives?`Gelöst in ${s} s 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${s} s`)+(b?`, Bestzeit: ${b} s`:'');
+  $('info').textContent=(done?(lives?`Gelöst in ${fmt(s)} 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${fmt(s)}`)+(b?`, Bestzeit: ${fmt(b)}`:'');
 }
 function begin(){if(!start){start=Date.now();tick=setInterval(show,1000)}}
 function put(td,v){
@@ -304,7 +320,7 @@ function render(){
   }
   $('rank').replaceChildren(...list
     .sort((a,b)=>(a.time||1e9)-(b.time||1e9)||b.pct-a.pct)
-    .map(p=>{const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${p.name}: ${p.time?p.time+' s':(p.out?'💥 ':'')+p.pct+' %'}`);return li}));
+    .map(p=>{const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${p.name}: ${p.time?fmt(p.time):(p.out?'💥 ':'')+p.pct+' %'}`);return li}));
 }
 // Hier deine Daten aus Supabase eintragen:
 const SB_URL='https://zildomfxmjbsuecghlxe.supabase.co';   // z. B. https://abcd.supabase.co
@@ -317,19 +333,19 @@ let device=load('klotzDevice');
 if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('klotzDevice',device)}
 function enterDaily(){
   const day=today();
-  let d=load('klotzDaily');
-  if(!d||d.day!==day)d={day,start:0,time:0};
   pick(10);newGame(+day.replaceAll('-',''),1);daily=day;
-  start=d.start||Date.now();save('klotzDaily',{...d,start});
+  let d=load('klotzDaily');
+  if(!d||d.day!==day)d={day,used:0,time:0};
+  start=Date.now()-(d.used||0);save('klotzDaily',d);
   tick=setInterval(show,1000);show();
-  $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${d.time} s`:'Die Zeit läuft!';
+  $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${fmt(d.time)}`:'Die Zeit läuft!';
   ranking();
 }
 function solved(){
-  const d=load('klotzDaily')||{day:daily,start,time:0};
+  const d=load('klotzDaily')||{day:daily,time:0};
   if(d.day!==daily||d.time)return;
-  d.time=Math.max(1,Math.floor((Date.now()-d.start)/1000));save('klotzDaily',d);
-  $('dayinfo').textContent=`Deine gewertete Zeit heute: ${d.time} s`;
+  d.time=Math.max(1,Math.floor((Date.now()-start)/1000));save('klotzDaily',d);
+  $('dayinfo').textContent=`Deine gewertete Zeit heute: ${fmt(d.time)}`;
   ranking();
 }
 async function ranking(){
@@ -343,7 +359,7 @@ async function ranking(){
     const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
     if(!r.ok)throw 0;
     $('day').replaceChildren(...(await r.json()).map((p,i)=>{
-      const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${i+1}. ${p.name}: ${p.time} s`);return li;
+      const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${i+1}. ${p.name}: ${fmt(p.time)}`);return li;
     }));
   }catch{$('dayinfo').textContent='Ranking gerade nicht erreichbar.'}
 }
