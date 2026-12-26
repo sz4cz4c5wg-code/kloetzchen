@@ -75,6 +75,14 @@ main.prof>:not(h1):not(#tabs):not(#prof):not(#upd){display:none!important}
 li small{margin-left:auto;font-style:italic;color:var(--dim);overflow-wrap:anywhere;text-align:right}
 #set:not([open])>:not(summary){display:none!important}
 td.f.e{background:#ef4444}.win td.f.e{background:#22c55e}
+.who{display:flex;flex-direction:column;align-items:flex-start;min-width:0;text-align:left}
+.say{position:relative;background:var(--pri);color:#fff;border-radius:12px;padding:3px 10px;margin-bottom:7px;font-size:13px;overflow-wrap:anywhere}
+.say::after{content:"";position:absolute;left:12px;top:100%;border:6px solid transparent;border-top-color:var(--pri);border-bottom:0}
+#day li{border-radius:18px}
+.card:has(#wrap){margin:10px -4px;padding:8px 1px;border-radius:0}
+#wrap{overflow:auto;max-height:80vh}table{touch-action:pan-x pan-y}td{touch-action:none}
+#zoom{width:48px;height:48px;padding:0;border-radius:50%;font-size:22px}
+th.r{padding-right:3px;word-spacing:-2px}
 </style>
 </head>
 <body>
@@ -94,8 +102,8 @@ td.f.e{background:#ef4444}.win td.f.e{background:#22c55e}
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
 <div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
-<div class="card"><div id="bar"><span id="lives" role="img"></span><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
-<table id="grid"></table></div>
+<div class="card"><div id="bar"><span id="lives" role="img"></span><button id="zoom" aria-pressed="false" aria-label="Lupe">🔍</button><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
+<div id="wrap"><table id="grid"></table></div></div>
 <nav id="mode">
 <button id="fill" aria-pressed="true" aria-label="Füllen">■</button>
 <button id="mark" aria-pressed="false" aria-label="Markieren">×</button>
@@ -162,10 +170,9 @@ function newGame(seed,lv=level){
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
   const cls=(y,x)=>x&&x%5==0?'v':'';
-  g.style.setProperty('--s',`min(52px,calc((min(100vw,520px) - 92px)/${n}))`);
-  g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.replace(/ /g,'<br>')}</th>`).join('')}</tr>`+
+    g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.replace(/ /g,'<br>')}</th>`).join('')}</tr>`+
   rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
-  show();check();
+  size();show();check();
   if(sv)restore(sv);
 }
 let inRace=null,daily=null;
@@ -227,6 +234,17 @@ function fireworks(){
     if(t<1.8)requestAnimationFrame(frame);else c.remove();
   })(t0);
 }
+// Felder so groß wie möglich; die Lupe macht sie noch größer und verschiebbar
+let zoom=false;
+function size(){
+  const g=$('grid'),w=$('wrap').clientWidth;
+  if(!w)return;
+  g.style.setProperty('--s','8px');
+  const clue=Math.max(0,...[...g.querySelectorAll('th.r')].map(t=>t.offsetWidth));
+  const fit=Math.floor((w-clue-3)/n);
+  g.style.setProperty('--s',(zoom?Math.max(36,fit):Math.min(68,fit))+'px');
+}
+addEventListener('resize',size);
 function begin(){if(!start){start=Date.now();tick=setInterval(show,1000)}}
 function put(td,v){
   state[td.dataset.y][td.dataset.x]=v;
@@ -309,6 +327,7 @@ for(const s of [5,10,15]){
   b.onclick=()=>{pick(s);newGame()};
   $('sizes').append(b);
 }
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').ariaPressed=zoom;size()};
 $('new').onclick=()=>{slot=n+'-'+level;keep(null);if(!daily)start=0;newGame()};
 ['Leicht','Mittel','Schwer'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;b.ariaPressed=i===level;
@@ -443,9 +462,11 @@ async function ranking(){
     const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
     if(!r.ok)throw 0;
     $('day').replaceChildren(...(await r.json()).map((p,i)=>{
-      const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${i+1}. ${p.name}: ${fmt(p.time)}`);
+      const li=document.createElement('li');li.innerHTML=avatar(p.av);
+      const box=document.createElement('span');box.className='who';li.append(box);
       let note='';try{note=JSON.parse(notes[p.name]||'""')}catch{}
-      if(note){const m=document.createElement('small');m.textContent=note;li.append(m)}return li;
+      if(note){const m=document.createElement('span');m.className='say';m.textContent=note;box.append(m)}
+      box.append(`${i+1}. ${p.name}: ${fmt(p.time)}`);return li;
     }));
   }catch{$('dayinfo').textContent='Ranking gerade nicht erreichbar.'}
 }
@@ -476,6 +497,7 @@ for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof']])
   const m=document.querySelector('main');
   m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');
   for(const b of $('tabs').children)b.ariaPressed=b.id===id;
+  if(!view)size();
 };
 ranking();
 
@@ -560,7 +582,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=9;
+const VERSION=10;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
