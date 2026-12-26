@@ -54,6 +54,11 @@ h1{background:linear-gradient(120deg,#0b6e75,#14979c)}
 main{padding:8px 4px}.card{padding:8px 2px}th{padding:1px;word-spacing:-1px}
 *{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 table{touch-action:none}input{-webkit-user-select:text;user-select:text}
+#bar{display:flex;justify-content:space-between;align-items:center;max-width:220px;margin:0 auto 10px}
+#lives{display:flex;gap:8px}#lives i{width:22px;height:22px;border-radius:6px;background:#e5484d;box-shadow:inset 0 -4px #0003}
+#lives i.weg{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+#joker{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px}
+td.f.j,.win td.f.j{background:#f59e0b}
 </style>
 </head>
 <body>
@@ -68,7 +73,7 @@ table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
 <div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
-<div class="card"><p><span id="lives"></span> <button id="joker">🃏 Joker</button></p>
+<div class="card"><div id="bar"><span id="lives" role="img"></span><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
 <table id="grid"></table></div>
 <nav id="mode">
 <button id="fill" aria-pressed="true" aria-label="Füllen">■</button>
@@ -138,7 +143,8 @@ function newGame(seed,lv=level){
 let inRace=null,daily=null;
 function show(){
   const s=start?Math.floor((Date.now()-start)/1000):0,b=best();
-  $('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+  $('lives').innerHTML='<i></i>'.repeat(lives)+'<i class="weg"></i>'.repeat(3-lives);
+  $('lives').ariaLabel=`${lives} von 3 Leben`;
   $('joker').disabled=!joker||done;
   $('info').textContent=(done?(lives?`Gelöst in ${s} s 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${s} s`)+(b?`, Bestzeit: ${b} s`:'');
 }
@@ -163,9 +169,12 @@ function set(td){
 function useJoker(){
   if(done||!joker)return;
   joker=false;begin();
-  const miss=sol.map((r,y)=>r.filter((v,x)=>v&&state[y][x]!==1).length);
-  const y=miss.indexOf(Math.max(...miss));
-  sol[y].forEach((v,x)=>put($('grid').querySelector(`[data-y="${y}"][data-x="${x}"]`),v?1:2));
+  const open=[];
+  sol.forEach((r,y)=>r.forEach((v,x)=>{if(v&&state[y][x]!==1)open.push([y,x])}));
+  if(!open.length)return;
+  const [y,x]=open[Math.random()*open.length|0];
+  const td=$('grid').querySelector(`[data-y="${y}"][data-x="${x}"]`);
+  put(td,1);td.classList.add('j');
   show();check();
 }
 function check(){
@@ -230,7 +239,7 @@ $('reset').onclick=()=>{
   clearInterval(tick);done=false;lives=3;joker=true;paint=null;
   state=state.map(r=>r.map(()=>0));
   $('grid').className='';
-  $('grid').querySelectorAll('td').forEach(td=>td.classList.remove('f','x','e'));
+  $('grid').querySelectorAll('td').forEach(td=>td.classList.remove('f','x','e','j'));
   if(inRace||daily)tick=setInterval(show,1000);else start=0;
   show();check();
 };
