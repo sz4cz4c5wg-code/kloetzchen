@@ -193,11 +193,22 @@ const g=$('grid');
 g.onpointerdown=e=>{
   const td=e.target;if(td.tagName!=='TD')return;
   const v=state[td.dataset.y][td.dataset.x],m=e.button===2?2:mode;
+  const r=td.getBoundingClientRect();
+  from={x:r.x+r.width/2,y:r.y+r.height/2,td};axis=null;
   paint=v===m?0:m;set(td);
   if(g.hasPointerCapture(e.pointerId))g.releasePointerCapture(e.pointerId);
   td.releasePointerCapture?.(e.pointerId);
 };
-g.onpointermove=e=>{if(paint!==null)set(document.elementFromPoint(e.clientX,e.clientY))};
+// Die zweite Zelle legt die Richtung fest, danach bleibt der Strich in der Spur.
+let from,axis;
+g.onpointermove=e=>{
+  if(paint===null)return;
+  if(!axis){
+    if(document.elementFromPoint(e.clientX,e.clientY)===from.td)return;
+    axis=Math.abs(e.clientX-from.x)>=Math.abs(e.clientY-from.y)?'x':'y';
+  }
+  set(document.elementFromPoint(axis==='x'?e.clientX:from.x,axis==='y'?e.clientY:from.y));
+};
 onpointerup=onpointercancel=()=>paint=null;
 g.oncontextmenu=e=>e.preventDefault();
 for(const [id,m] of [['fill',1],['mark',2]])$(id).onclick=()=>{
