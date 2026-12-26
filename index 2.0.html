@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klötzchen</title>
+<meta name="claude:search" content="Ein werbefreies Bilderrätsel mit Zahlenhinweisen. Man füllt Kästchen, spielt drei Schwierigkeitsstufen oder die tägliche Challenge mit Rangliste.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klötzchen">
+<style>
+:root{color-scheme:light;--bg:#eef2f6;--cell:#fff;--ink:#14233b;--line:#b7c3d3;--acc:#e8b400;--dim:#97a3b5;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a2c;--cell:#19263d;--ink:#e8eef8;--line:#374967;--acc:#ffcc33;--dim:#687894}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a2c;--cell:#19263d;--ink:#e8eef8;--line:#374967;--acc:#ffcc33;--dim:#687894}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px ui-rounded,system-ui,sans-serif;text-align:center}
+main{max-width:520px;margin:auto;padding:12px}
+h1{margin:4px 0 12px;font-size:28px}
+button{font:inherit;padding:10px 14px;border:2px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);touch-action:manipulation}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+table{border-collapse:collapse;margin:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+th{font-size:clamp(10px,3vw,15px);font-weight:700;padding:2px;line-height:1.15}
+th.r{text-align:right;white-space:nowrap}th.c{vertical-align:bottom}
+th.ok{color:var(--dim)}
+td{width:var(--s);min-width:var(--s);height:var(--s);line-height:1;box-sizing:border-box;background:var(--cell);border:1px solid var(--line);padding:0;font-size:calc(var(--s)*.75);color:var(--dim)}
+#mode{gap:0}#mode button{width:52px;height:52px;padding:0;font-size:30px;line-height:1;border-radius:0}
+#mode button:first-child{border-radius:12px 0 0 12px}#mode button:last-child{border-radius:0 12px 12px 0}
+td.f{background:var(--ink)}
+td.x::after{content:"×"}
+td.e::after{color:#ef4444;font-weight:900}td.e{background:#ef444433}button:disabled{opacity:.35}
+td.v{border-left:3px solid var(--ink)}tr.h td{border-top:3px solid var(--ink)}
+input{font:inherit;width:8em;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink)}
+ol{margin:8px auto;padding:0;max-width:300px;list-style:none;text-align:left}
+li{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:6px 0;background:var(--cell);border-radius:999px}
+summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:700;padding:4px 14px 4px 4px;border:2px solid var(--line);border-radius:999px}
+#me svg,li svg{width:36px;height:36px;display:block}#big svg{width:120px;height:120px;margin:10px}
+.win td.f{background:var(--acc)}
+:root{--bg:#f1f2fb;--cell:#fff;--card:#fff;--ink:#1e1b4b;--line:#c7cae8;--acc:#10b981;--pri:#4f46e5;--dim:#8b8fb0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1024;--cell:#1b1d3a;--card:#16172f;--ink:#eef0ff;--line:#3b3f6e;--acc:#34d399;--pri:#818cf8;--dim:#8a8fb8}}
+:root[data-theme=dark]{--bg:#0f1024;--cell:#1b1d3a;--card:#16172f;--ink:#eef0ff;--line:#3b3f6e;--acc:#34d399;--pri:#818cf8;--dim:#8a8fb8}
+h1{background:linear-gradient(120deg,#4f46e5,#7c3aed 55%,#0d9488);color:#fff;padding:18px;border-radius:18px;letter-spacing:.02em}
+.card,#profile,#race{background:var(--card);border-radius:16px;padding:10px 6px;margin:10px 0;box-shadow:0 4px 18px #1e1b4b1a}
+summary{border:0}
+button{border:1px solid var(--line);background:var(--card);font-weight:600;border-radius:10px}
+button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+#new,#go,#join{background:var(--pri);border-color:var(--pri);color:#fff}#joker{background:#f59e0b;border-color:#f59e0b;color:#1e1b4b}
+td.f{background:var(--pri)}.win td.f{background:var(--acc)}th{color:var(--pri)}th.ok{color:var(--dim)}
+fieldset{border:0;padding:4px 0;margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}legend{width:100%;font-weight:700;font-size:14px}
+button.sw{width:40px;height:40px;border-radius:50%;padding:0}button.fig{width:56px;height:62px;padding:2px}.fig svg{width:100%;height:100%}
+button.sw[aria-pressed=true],button.fig[aria-pressed=true]{outline:3px solid var(--pri);outline-offset:2px}
+button.fig[aria-pressed=true]{background:var(--bg)}
+:root,:root:not([data-theme=light]),:root[data-theme=dark]{color-scheme:light;--bg:#b5e0e0;--card:#d9f1f1;--cell:#f6fcfc;--ink:#073b40;--line:#69abae;--acc:#f59e0b;--pri:#0b6e75;--dim:#5f8f92}
+html{background:var(--bg)}
+h1{background:linear-gradient(120deg,#0b6e75,#14979c)}
+main{padding:8px 4px}.card{padding:8px 2px}th{padding:1px;word-spacing:-1px}
+*{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+table{touch-action:none}input{-webkit-user-select:text;user-select:text}
+#bar{display:flex;justify-content:space-between;align-items:center;max-width:220px;margin:0 auto 10px}
+#lives{display:flex;gap:8px}#lives i{width:22px;height:22px;border-radius:6px;background:#e5484d;box-shadow:inset 0 -4px #0003}
+#lives i.weg{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+#joker{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px}
+td.f.j,.win td.f.j{background:#f59e0b}
+#stats{display:none}main.stats #stats{display:block}
+main.stats>:not(h1):not(#tabs):not(#stats){display:none!important}
+h2{font-size:18px;margin:14px 0 6px}table.st{width:100%;font-size:13px;touch-action:pan-y}
+table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;color:var(--ink);padding:6px 3px}table.st th{padding:4px 3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Klötzchen</h1>
+<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button></nav>
+<div class="card" id="acc"></div>
+<section id="stats" class="card"></section>
+<nav id="sizes"></nav>
+<nav id="levels"></nav>
+<details id="profile"><summary><span id="me"></span> Mein Profil</summary>
+<div id="big"></div>
+<input id="name" maxlength="16" placeholder="Dein Name" aria-label="Dein Name">
+<div id="parts"></div></details>
+<section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
+<div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
+<p id="info" role="status"></p>
+<div class="card"><div id="bar"><span id="lives" role="img"></span><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
+<table id="grid"></table></div>
+<nav id="mode">
+<button id="fill" aria-pressed="true" aria-label="Füllen">■</button>
+<button id="mark" aria-pressed="false" aria-label="Markieren">×</button>
+</nav>
+<nav><button id="reset">↺ Neustart</button><button id="new">Neues Rätsel</button></nav>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let n=5,sol,lives,joker,state,rows,cols,mode=1,paint=null,start,done,tick;
+const tables={};
+const clue=(m)=>m.toString(2).split(/0+/).filter(Boolean).map(s=>s.length).join(' ')||'0';
+function table(){
+  if(!tables[n]){const t=tables[n]={};for(let m=0;m<1<<n;m++)(t[clue(m)]??=[]).push(m)}
+  return tables[n];
+}
+// Bit (n-1-i) = Feld i. Nur Rätsel, die sich logisch eindeutig lösen lassen.
+function solvable(r,c){
+  const t=table(),all=(1<<n)-1,full=Array(n).fill(0),empty=Array(n).fill(0);
+  const R=r.map(k=>t[k]),C=c.map(k=>t[k]);
+  let changed=true;
+  while(changed){
+    changed=false;
+    for(const col of [0,1])for(let i=0;i<n;i++){
+      let f=0,e=0;
+      for(let j=0;j<n;j++){
+        const [y,x]=col?[j,i]:[i,j];
+        f|=(full[y]>>(n-1-x)&1)<<(n-1-j);
+        e|=(empty[y]>>(n-1-x)&1)<<(n-1-j);
+      }
+      let and=all,or=0;
+      for(const m of (col?C:R)[i])if((m&f)===f&&!(m&e)){and&=m;or|=m}
+      for(let j=0;j<n;j++){
+        const b=1<<(n-1-j),[y,x]=col?[j,i]:[i,j],cb=1<<(n-1-x);
+        if(and&b&&!(f&b)){full[y]|=cb;changed=true}
+        if(!(or&b)&&!(e&b)){empty[y]|=cb;changed=true}
+      }
+    }
+  }
+  return full.every((v,i)=>(v|empty[i])===all);
+}
+let rnd=Math.random;
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// Mehr gefüllte Felder = leichter
+const DENS=[.72,.64,.54];
+let level=1,cur=1;
+function make(){
+  for(;;){
+    const g=Array.from({length:n},()=>Array.from({length:n},()=>rnd()<DENS[cur]?1:0));
+    rows=g.map(r=>clue(parseInt(r.join(''),2)));
+    cols=g.map((_,x)=>clue(parseInt(g.map(r=>r[x]).join(''),2)));
+    if(solvable(rows,cols)){sol=g;return}
+  }
+}
+const best=v=>{try{if(v)localStorage['klotz'+n+'-'+cur]=v;return +localStorage['klotz'+n+'-'+cur]||0}catch{return 0}};
+function newGame(seed,lv=level){
+  pause();cur=lv;inRace=null;daily=null;start=0;
+  let sv;slot=n+'-'+cur;
+  if(seed===undefined){sv=(load('klotzSaves')||{})[slot];seed=sv?sv.seed:Math.random()*1e9|0}
+  sd=seed;rnd=seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
+  state=Array.from({length:n},()=>Array(n).fill(0));
+  const g=$('grid');g.className='';
+  const cls=(y,x)=>x&&x%5==0?'v':'';
+  g.style.setProperty('--s',`min(52px,calc((min(100vw,520px) - 92px)/${n}))`);
+  g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.replace(/ /g,'<br>')}</th>`).join('')}</tr>`+
+  rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
+  show();check();
+  if(sv)restore(sv);
+}
+let inRace=null,daily=null;
+function fmt(s){return `${s/60|0}:${String(s%60).padStart(2,'0')} min`}
+// Die Zeit des Tagesrätsels läuft nur, solange es sichtbar ist.
+// Spielstände: ein Platz je Kategorie. Die Uhr steht, solange nichts zu sehen ist.
+let away=false,held=0,slot,sd;
+function load(k){try{return JSON.parse(localStorage[k]||'null')}catch{return null}}
+function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
+function keep(v){const a=load('klotzSaves')||{};if(v)a[slot]=v;else delete a[slot];save('klotzSaves',a)}
+function pause(){
+  if(!start||away||inRace)return;
+  const used=Math.round((Date.now()-start)/1000)*1000;
+  keep(done?null:{seed:sd,day:daily,lives,joker,used,cells:[...$('grid').querySelectorAll('td')].map(t=>['f','x','e','j'].filter(c=>t.classList.contains(c)).join(' '))});
+  const d=daily&&load('klotzDaily');
+  if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used});
+}
+function restore(v){
+  $('grid').querySelectorAll('td').forEach((t,i)=>{
+    const c=(v.cells[i]||'').split(' ').filter(Boolean);
+    if(c.length)t.classList.add(...c);
+    state[t.dataset.y][t.dataset.x]=c.includes('f')?1:c.includes('x')?2:0;
+  });
+  lives=v.lives;joker=v.joker;start=Date.now()-v.used;clearInterval(tick);tick=setInterval(show,1000);show();
+}
+let inStats=false;
+function awake(on){
+  if(!on){if(!away){pause();held=start&&!done?Date.now()-start:0;away=true}return}
+  if(!away)return;
+  away=false;
+  if(held&&!inRace)start=Date.now()-held;
+  show();
+}
+document.addEventListener('visibilitychange',()=>awake(!document.hidden&&!inStats));
+function show(){
+  pause();
+  const s=start?Math.floor((Date.now()-start)/1000):0,b=best();
+  $('lives').innerHTML='<i></i>'.repeat(lives)+'<i class="weg"></i>'.repeat(3-lives);
+  $('lives').ariaLabel=`${lives} von 3 Leben`;
+  $('joker').disabled=!joker||done;
+  $('info').textContent=(done?(lives?`Gelöst in ${fmt(s)} 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${fmt(s)}`)+(b?`, Bestzeit: ${fmt(b)}`:'');
+}
+function begin(){if(!start){start=Date.now();tick=setInterval(show,1000)}}
+function put(td,v){
+  state[td.dataset.y][td.dataset.x]=v;
+  td.classList.toggle('f',v===1);td.classList.toggle('x',v===2);
+}
+function set(td){
+  if(done||paint===null||!td||td.tagName!=='TD'||td.matches('.f,.e'))return;
+  const {x,y}=td.dataset;
+  begin();
+  if(paint===1&&!sol[y][x]){
+    put(td,2);td.classList.add('e');paint=null;lives--;navigator.vibrate?.(150);
+    if(!lives){done=true;clearInterval(tick);record(false);if(inRace)report(false)}
+    show();
+    if(lives)$('info').textContent='❌ Falsch! Ein Leben weg.';
+    return;
+  }
+  put(td,paint);check();pause();
+}
+function useJoker(){
+  if(done||!joker)return;
+  joker=false;begin();
+  const open=[];
+  sol.forEach((r,y)=>r.forEach((v,x)=>{if(v&&state[y][x]!==1)open.push([y,x])}));
+  if(!open.length)return;
+  const [y,x]=open[Math.random()*open.length|0];
+  const td=$('grid').querySelector(`[data-y="${y}"][data-x="${x}"]`);
+  put(td,1);td.classList.add('j');
+  show();check();
+}
+function check(){
+  let win=true;
+  for(let i=0;i<n;i++){
+    const r=clue(parseInt(state[i].map(v=>+(v===1)).join(''),2))===rows[i];
+    const c=clue(parseInt(state.map(s=>+(s[i]===1)).join(''),2))===cols[i];
+    $('r'+i).classList.toggle('ok',r);$('c'+i).classList.toggle('ok',c);
+    for(let j=0;j<n;j++){
+      if(r&&!state[i][j])put($('grid').querySelector(`[data-y="${i}"][data-x="${j}"]`),2);
+      if(c&&!state[j][i])put($('grid').querySelector(`[data-y="${j}"][data-x="${i}"]`),2);
+    }
+    win=win&&r&&c;
+  }
+  if(inRace&&start)report(win);
+  if(win&&start){
+    done=true;clearInterval(tick);$('grid').className='win';
+    const s=Math.max(1,Math.floor((Date.now()-start)/1000));
+    if(!best()||s<best())best(s);
+    if(daily)solved();
+    record(true,s);
+    show();
+  }
+}
+const g=$('grid');
+g.onpointerdown=e=>{
+  const td=e.target;if(td.tagName!=='TD')return;
+  const v=state[td.dataset.y][td.dataset.x],m=e.button===2?2:mode;
+  const r=td.getBoundingClientRect();
+  from={x:r.x+r.width/2,y:r.y+r.height/2,td};axis=null;
+  paint=v===m?0:m;set(td);
+  if(g.hasPointerCapture(e.pointerId))g.releasePointerCapture(e.pointerId);
+  td.releasePointerCapture?.(e.pointerId);
+};
+// Die zweite Zelle legt die Richtung fest, danach bleibt der Strich in der Spur.
+let from,axis;
+g.onpointermove=e=>{
+  if(paint===null)return;
+  if(!axis){
+    if(document.elementFromPoint(e.clientX,e.clientY)===from.td)return;
+    axis=Math.abs(e.clientX-from.x)>=Math.abs(e.clientY-from.y)?'x':'y';
+  }
+  set(document.elementFromPoint(axis==='x'?e.clientX:from.x,axis==='y'?e.clientY:from.y));
+};
+onpointerup=onpointercancel=()=>paint=null;
+g.oncontextmenu=e=>e.preventDefault();
+for(const [id,m] of [['fill',1],['mark',2]])$(id).onclick=()=>{
+  mode=m;$('fill').ariaPressed=m===1;$('mark').ariaPressed=m===2;
+};
+for(const s of [5,10,15]){
+  const b=document.createElement('button');b.textContent=`${s}×${s}`;b.ariaPressed=s===n;
+  b.onclick=()=>{pick(s);newGame()};
+  $('sizes').append(b);
+}
+$('new').onclick=()=>{slot=n+'-'+level;keep(null);if(!daily)start=0;newGame()};
+['Leicht','Mittel','Schwer'].forEach((t,i)=>{
+  const b=document.createElement('button');b.textContent=t;b.ariaPressed=i===level;
+  b.onclick=()=>{level=i;[...$('levels').children].forEach(c=>c.ariaPressed=c===b);newGame()};
+  $('levels').append(b);
+});
+$('joker').onclick=useJoker;
+$('reset').onclick=()=>{
+  clearInterval(tick);done=false;lives=3;joker=true;paint=null;keep(null);
+  state=state.map(r=>r.map(()=>0));
+  $('grid').className='';
+  $('grid').querySelectorAll('td').forEach(td=>td.classList.remove('f','x','e','j'));
+  if(inRace||daily)tick=setInterval(show,1000);else start=0;
+  show();check();
+};
+newGame();
+
+const SKIN=['#ffdbb5','#f1c27d','#c68642','#8d5524','#5c3a21'];
+const HC=['#1f1a17','#6b3e26','#e8b84a','#c2410c','#9ca3af','#8b5cf6'];
+const SHIRT=['#4f46e5','#0d9488','#e11d48','#f59e0b','#0284c7','#334155'];
+const PARTS=[['Haut',SKIN],['Frisur',['Kurz','Lang','Dutt','Locken','Glatze']],['Haarfarbe',HC],['Oberteil',SHIRT],['Extra',['Ohne','Brille','Sonnenbrille','Bart','Cap']]];
+const norm=a=>PARTS.map(([,l],i)=>(Math.abs(Math.trunc(+a?.[i]))||0)%l.length);
+function avatar(a){
+  const [sk,h,c,sh,x]=norm(a),H=HC[c],o=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${H}"/>`,top=`<path d="M12 22Q11 6 24 6t12 16q-4-2-6-8-7 7-18 8z" fill="${H}"/>`;
+  const back=h===1?`<path d="M10 42V20Q10 5 24 5t14 15v22z" fill="${H}"/>`:'';
+  const hair=['',top,top,top+o(24,5,5),o(14,15,5)+o(18,9,6)+o(26,8,6)+o(33,12,5)+o(36,18,4)];
+  const front=[top,top,hair[3],hair[4],''][h];
+  const ex=['',`<g fill="none" stroke="#111827" stroke-width="1.3"><circle cx="19" cy="23" r="4"/><circle cx="29" cy="23" r="4"/><path d="M23 23h2"/></g>`,`<path d="M14 20h20v2q-1 6-6 5l-4-5-4 5q-5 1-6-5z" fill="#111827"/>`,`<path d="M13 25q1 14 11 14t11-14q-5 6-11 4-6 2-11-4z" fill="${H}"/><path d="M20 31q4 4 8 0z" fill="#fff"/>`,`<path d="M12 17Q12 5 24 5t12 12z" fill="${SHIRT[sh]}"/><path d="M30 16h13" stroke="${SHIRT[sh]}" stroke-width="3" stroke-linecap="round"/>`][x];
+  return `<svg viewBox="0 0 48 56" aria-hidden="true">${back}<path d="M6 56q0-18 18-18t18 18z" fill="${SHIRT[sh]}"/><path d="M20 32h8v8q-4 4-8 0z" fill="${SKIN[sk]}"/><circle cx="24" cy="22" r="13" fill="${SKIN[sk]}"/>${front}<circle cx="19" cy="23" r="1.7" fill="#111827"/><circle cx="29" cy="23" r="1.7" fill="#111827"/><path d="M20 30q4 3 8 0" fill="none" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>${ex}</svg>`;
+}
+let av=PARTS.map(([,l])=>Math.random()*l.length|0);
+try{const p=JSON.parse(localStorage.klotzAv||'null');if(p)av=norm(p);$('name').value=localStorage.klotzName||''}catch{}
+function choose(v){av=v;face();if(inRace&&mine)report(done)}
+function face(){
+  $('me').innerHTML=$('big').innerHTML=avatar(av);
+  try{localStorage.klotzAv=JSON.stringify(av)}catch{}
+  $('parts').replaceChildren(...PARTS.map(([t,l],i)=>{
+    const row=document.createElement('fieldset');row.innerHTML=`<legend>${t}</legend>`;
+    l.forEach((val,k)=>{
+      const b=document.createElement('button'),v=av.map((q,j)=>j===i?k:q),color=val[0]==='#';
+      b.className=color?'sw':'fig';b.ariaPressed=av[i]===k;b.ariaLabel=color?`${t} ${k+1}`:val;
+      if(color)b.style.background=val;else b.innerHTML=avatar(v);
+      b.onclick=()=>choose(v);row.append(b);
+    });
+    return row;
+  }));
+}
+$('name').onchange=()=>{try{localStorage.klotzName=$('name').value}catch{}if(inRace&&mine)report(done)};
+face();
+function pick(s){n=s;[...$('sizes').children].forEach((c,i)=>c.ariaPressed=[5,10,15][i]===s)}
+let mine,race,players=[],pending=null,busy=false;
+function report(win){
+  const ok=$('grid').querySelectorAll('th.ok').length;
+  if(win)mine.time??=Math.max(1,Math.floor((Date.now()-start)/1000));
+  pending={race:inRace,out:!lives&&!mine.time,av,name:$('name').value.trim()||'Anonym',pct:Math.round(ok/(2*n)*100),time:mine.time||0};
+  flush();
+}
+async function flush(){
+  if(busy||!pending)return;busy=true;
+  const d=pending;pending=null;
+  try{await mine.set(d)}catch{$('info').textContent='Ergebnis konnte nicht gespeichert werden.'}
+  busy=false;flush();
+}
+function enter(){
+  pick(race.n);newGame(race.seed,race.lv??1);delete mine.time;inRace=race.id;
+  start=Date.now();tick=setInterval(show,1000);report(false);render();
+}
+function render(){
+  $('join').hidden=!race||inRace===race.id;
+  const list=players.filter(p=>race&&p.race===race.id);
+  if(list.length<2){
+    const li=document.createElement('li');li.textContent='Warte auf Mitspieler …';
+    $('rank').replaceChildren(...(inRace?[li]:[]));return;
+  }
+  $('rank').replaceChildren(...list
+    .sort((a,b)=>(a.time||1e9)-(b.time||1e9)||b.pct-a.pct)
+    .map(p=>{const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${p.name}: ${p.time?fmt(p.time):(p.out?'💥 ':'')+p.pct+' %'}`);return li}));
+}
+// Hier deine Daten aus Supabase eintragen:
+const SB_URL='https://zildomfxmjbsuecghlxe.supabase.co';   // z. B. https://abcd.supabase.co
+const SB_KEY='sb_publishable_pKKY9ASVsm0g-h2vdy8B0Q_aPx5OE3U';   // Publishable Key (niemals den Secret Key!)
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
+const api=(q,o={})=>fetch(SB_URL+'/rest/v1/scores'+q,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'}});
+let device=load('klotzDevice');
+if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('klotzDevice',device)}
+function enterDaily(){
+  const day=today();
+  pick(10);newGame(+day.replaceAll('-',''),1);daily=day;
+  slot='daily';
+  const sv=(load('klotzSaves')||{}).daily;
+  if(sv&&sv.day===day)restore(sv);
+  let d=load('klotzDaily');
+  if(!d||d.day!==day)d={day,used:0,time:0};
+  start=Date.now()-(d.used||0);save('klotzDaily',d);
+  clearInterval(tick);tick=setInterval(show,1000);show();
+  $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${fmt(d.time)}`:'Die Zeit läuft!';
+  ranking();
+}
+function solved(){
+  const d=load('klotzDaily')||{day:daily,time:0};
+  if(d.day!==daily||d.time)return;
+  d.time=Math.max(1,Math.floor((Date.now()-start)/1000));save('klotzDaily',d);
+  $('dayinfo').textContent=`Deine gewertete Zeit heute: ${fmt(d.time)}`;
+  ranking();
+}
+async function ranking(){
+  if(!SB_URL){$('dayinfo').textContent+=' (Ranking noch nicht eingerichtet)';return}
+  const day=today(),d=load('klotzDaily');
+  try{
+    if(d&&d.day===day&&d.time&&!d.sent){
+      const r=await api('',{method:'POST',body:JSON.stringify({day,device:user?user.name:device,av,time:d.time,name:user?user.name:$('name').value.trim().slice(0,16)||'Anonym'})});
+      if(r.ok||r.status===409)save('klotzDaily',{...d,sent:true});
+    }
+    const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
+    if(!r.ok)throw 0;
+    $('day').replaceChildren(...(await r.json()).map((p,i)=>{
+      const li=document.createElement('li');li.innerHTML=avatar(p.av);li.append(`${i+1}. ${p.name}: ${fmt(p.time)}`);return li;
+    }));
+  }catch{$('dayinfo').textContent='Ranking gerade nicht erreichbar.'}
+}
+$('daily').onclick=enterDaily;
+function record(win,secs){
+  const st=load('klotzStats')||{days:{},cat:{}},day=today();
+  const key=daily?'Tagesrätsel':`${n}×${n} ${['Leicht','Mittel','Schwer'][cur]}`;
+  st.days[day]=(st.days[day]||0)+1;
+  const c=st.cat[key]??={games:0,wins:0,total:0,best:0};
+  c.games++;
+  if(win){c.wins++;c.total+=secs;c.best=c.best?Math.min(c.best,secs):secs}
+  save('klotzStats',st);
+}
+function renderStats(){
+  const st=load('klotzStats')||{days:{},cat:{}};
+  const table=(head,rows)=>`<table class="st"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+  const days=Object.keys(st.days).sort().reverse(),sum=days.reduce((a,d)=>a+st.days[d],0);
+  $('stats').innerHTML=!sum?'<p>Noch keine Spiele. Beende ein Rätsel, dann erscheint es hier.</p>':
+    `<h2>Zeiten je Kategorie</h2>`+table(['Kategorie','Spiele','Gelöst','Ø Zeit','Beste'],Object.entries(st.cat).sort().map(([k,c])=>[k,c.games,c.wins,c.wins?fmt(Math.round(c.total/c.wins)):'–',c.wins?fmt(c.best):'–']))+
+    `<h2>Spiele pro Tag</h2><p>Im Schnitt ${(sum/days.length).toFixed(1).replace('.',',')} an Spieltagen</p>`+table(['Tag','Spiele'],days.slice(0,14).map(d=>[d.split('-').reverse().join('.'),st.days[d]]));
+}
+for(const [id,on] of [['tabGame',false],['tabStats',true]])$(id).onclick=()=>{
+  inStats=on;awake(!on);if(on)renderStats();
+  document.querySelector('main').classList.toggle('stats',on);
+  $('tabGame').ariaPressed=!on;$('tabStats').ariaPressed=on;
+};
+ranking();
+
+// Konto: Spielstand in der Datenbank
+let user=load('kUser');
+const rpc=async(f,body,o={})=>{
+  const r=await fetch(SB_URL+'/rest/v1/rpc/klotz_'+f,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),...o});
+  if(!r.ok)throw r.status;
+  const t=await r.text();return t?JSON.parse(t):null;
+};
+const mine_=()=>Object.keys(localStorage).filter(k=>k.startsWith('klotz')&&k!=='klotzDevice');
+const dump=()=>Object.fromEntries(mine_().sort().map(k=>[k,localStorage[k]]));
+let last=load('kLast'),ready=false;
+async function push(){
+  if(!user||!ready)return;
+  const data=dump(),text=JSON.stringify(data);
+  if(text===last)return;
+  try{await rpc('save',{p_token:user.token,p_data:data},{keepalive:text.length<60000});last=text;save('kLast',text)}catch{}
+}
+function replace(data){
+  away=true;ready=false;
+  mine_().forEach(k=>localStorage.removeItem(k));
+  Object.entries(data).forEach(([k,v])=>localStorage[k]=v);
+  save('kLast',JSON.stringify(dump()));location.reload();
+}
+function account(msg=''){
+  $('acc').innerHTML=user?'<b></b> <button id="out">Abmelden</button><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
+  $('acc').querySelector('p').textContent=msg;
+  if(user){
+    $('acc').querySelector('b').textContent='👤 '+user.name;
+    $('out').onclick=async()=>{
+      awake(false);await push();
+      if(JSON.stringify(dump())!==last){away=false;return account('Kein Netz, Abmelden gerade nicht möglich.')}
+      localStorage.removeItem('kUser');replace({});
+    };
+    return;
+  }
+  for(const [id,f] of [['in','login'],['reg','register']])$(id).onclick=async()=>{
+    const name=$('un').value.trim().toLowerCase(),pw=$('pw').value;
+    if(name.length<3||pw.length<6)return account('Name mindestens 3, Passwort mindestens 6 Zeichen.');
+    try{
+      const token=await rpc(f,{p_name:name,p_pw:pw});
+      if(!token)return account('Name oder Passwort falsch.');
+      const data=f==='login'?await rpc('load',{p_token:token}):null;
+      awake(false);save('kUser',{name,token});user={name,token};
+      if(data&&Object.keys(data).length)return replace(data);
+      away=false;ready=true;last=null;await push();account();
+    }catch(e){account(e===409?'Der Name ist schon vergeben.':'Das hat nicht geklappt.')}
+  };
+}
+account();
+(async()=>{
+  if(!user)return;
+  // Ohne ungesicherte Änderungen gilt der Stand aus dem Konto
+  const clean=JSON.stringify(dump())===last;
+  try{
+    const data=await rpc('load',{p_token:user.token});
+    if(clean&&data&&Object.keys(data).length&&JSON.stringify(Object.fromEntries(Object.keys(data).sort().map(k=>[k,data[k]])))!==last)return replace(data);
+    ready=true;
+  }catch{}
+})();
+setInterval(push,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
+
+(async()=>{
+  const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+  const id=user&&await user.id();
+  if(!db||!id)return;
+  const ref=db.doc('players/'+id);mine={set:d=>ref.set(d)};
+  const fail=()=>{$('info').textContent='Wettrennen ist gerade nicht erreichbar.'};
+  db.doc('race/current').onSnapshot(d=>{race=d.exists?d.data():null;render()},fail);
+  db.collection('players').onSnapshot(q=>{players=q.docs.map(d=>d.data());render()},fail);
+  $('go').onclick=async()=>{
+    const r={id:Date.now(),seed:Math.random()*1e9|0,n,lv:level};
+    try{await db.doc('race/current').set(r);race=r;enter()}
+    catch{$('info').textContent='Du darfst hier kein Rennen starten.'}
+  };
+  $('join').onclick=enter;
+  $('race').hidden=false;
+})();
+for(const e of ["gesturestart","dblclick"])document.addEventListener(e,v=>v.preventDefault(),{passive:false});
+</script>
+</body>
+</html>
