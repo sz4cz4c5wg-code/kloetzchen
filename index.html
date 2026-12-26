@@ -67,13 +67,21 @@ table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;co
 #reports{display:none}main.stats #reports{display:block}
 #list{list-style:none;padding:0;text-align:left}#list li{border-radius:10px;overflow-wrap:anywhere}
 textarea{display:block;width:92%;margin:8px auto;font:16px system-ui;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);-webkit-user-select:text;user-select:text}
+.win td.f,.win td.f.j{background:#22c55e}
+.win td.f{animation:jubel .5s ease both}
+@keyframes jubel{40%{transform:scale(1.3) rotate(8deg);background:#86efac;border-radius:40%}}
+@media(prefers-reduced-motion:reduce){.win td.f{animation:none}}
+#prof{display:none}main.prof #prof{display:block}
+main.prof>:not(h1):not(#tabs):not(#prof):not(#upd){display:none!important}
+#prof>*{box-shadow:none;background:none;margin:0}#prof summary{display:none}
 </style>
 </head>
 <body>
 <main>
 <h1>Klötzchen</h1>
 <div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
-<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button></nav>
+<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button></nav>
+<section id="prof" class="card"></section>
 <div class="card" id="acc"></div>
 <section id="stats" class="card"></section>
 <nav id="sizes"></nav>
@@ -243,6 +251,7 @@ function check(){
   if(inRace&&start)report(win);
   if(win&&start){
     done=true;clearInterval(tick);$('grid').className='win';
+    $('grid').querySelectorAll('td').forEach(t=>t.style.animationDelay=(+t.dataset.x+ +t.dataset.y)*45+'ms');
     const s=Math.max(1,Math.floor((Date.now()-start)/1000));
     if(!best()||s<best())best(s);
     if(daily)solved();
@@ -430,10 +439,15 @@ function renderStats(){
     `<h2>Zeiten je Kategorie</h2>`+table(['Kategorie','Spiele','Gelöst','Ø Zeit','Beste'],Object.entries(st.cat).sort().map(([k,c])=>[k,c.games,c.wins,c.wins?fmt(Math.round(c.total/c.wins)):'–',c.wins?fmt(c.best):'–']))+
     `<h2>Spiele pro Tag</h2><p>Im Schnitt ${(sum/days.length).toFixed(1).replace('.',',')} an Spieltagen</p>`+table(['Tag','Spiele'],days.slice(0,14).map(d=>[d.split('-').reverse().join('.'),st.days[d]]));
 }
-for(const [id,on] of [['tabGame',false],['tabStats',true]])$(id).onclick=()=>{
-  inStats=on;awake(!on);if(on){renderStats();reports()}
-  document.querySelector('main').classList.toggle('stats',on);
-  $('tabGame').ariaPressed=!on;$('tabStats').ariaPressed=on;
+// Login und Figur im eigenen Reiter
+$('prof').append($('acc'),$('profile'));
+$('profile').open=true;
+for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof']])$(id).onclick=()=>{
+  inStats=!!view;awake(!view);
+  if(view==='stats'){renderStats();reports()}
+  const m=document.querySelector('main');
+  m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');
+  for(const b of $('tabs').children)b.ariaPressed=b.id===id;
 };
 ranking();
 
@@ -499,7 +513,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=4;
+const VERSION=6;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
