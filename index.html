@@ -59,11 +59,17 @@ table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 #lives i.weg{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
 #joker{width:48px;height:48px;padding:0;border-radius:50%;font-size:24px}
 td.f.j,.win td.f.j{background:#f59e0b}
+#stats{display:none}main.stats #stats{display:block}
+main.stats>:not(h1):not(#tabs):not(#stats){display:none!important}
+h2{font-size:18px;margin:14px 0 6px}table.st{width:100%;font-size:13px;touch-action:pan-y}
+table.st td{width:auto;min-width:0;height:auto;line-height:1.3;font-size:13px;color:var(--ink);padding:6px 3px}table.st th{padding:4px 3px}
 </style>
 </head>
 <body>
 <main>
 <h1>Klötzchen</h1>
+<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button></nav>
+<section id="stats" class="card"></section>
 <nav id="sizes"></nav>
 <nav id="levels"></nav>
 <details id="profile"><summary><span id="me"></span> Mein Profil</summary>
@@ -149,13 +155,15 @@ function pause(){
   const d=load('klotzDaily');
   if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used:Date.now()-start});
 }
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){pause();away=true;return}
+let inStats=false;
+function awake(on){
+  if(!on){pause();away=true;return}
   away=false;
   if(!daily)return;
   const d=load('klotzDaily');
   if(d&&d.day===daily&&!d.time){start=Date.now()-(d.used||0);show()}
-});
+}
+document.addEventListener('visibilitychange',()=>awake(!document.hidden&&!inStats));
 function show(){
   pause();
   const s=start?Math.floor((Date.now()-start)/1000):0,b=best();
@@ -175,7 +183,7 @@ function set(td){
   begin();
   if(paint===1&&!sol[y][x]){
     put(td,2);td.classList.add('e');paint=null;lives--;navigator.vibrate?.(150);
-    if(!lives){done=true;clearInterval(tick);if(inRace)report(false)}
+    if(!lives){done=true;clearInterval(tick);record(false);if(inRace)report(false)}
     show();
     if(lives)$('info').textContent='❌ Falsch! Ein Leben weg.';
     return;
@@ -211,6 +219,7 @@ function check(){
     const s=Math.max(1,Math.floor((Date.now()-start)/1000));
     if(!best()||s<best())best(s);
     if(daily)solved();
+    record(true,s);
     show();
   }
 }
@@ -364,6 +373,28 @@ async function ranking(){
   }catch{$('dayinfo').textContent='Ranking gerade nicht erreichbar.'}
 }
 $('daily').onclick=enterDaily;
+function record(win,secs){
+  const st=load('klotzStats')||{days:{},cat:{}},day=today();
+  const key=daily?'Tagesrätsel':`${n}×${n} ${['Leicht','Mittel','Schwer'][cur]}`;
+  st.days[day]=(st.days[day]||0)+1;
+  const c=st.cat[key]??={games:0,wins:0,total:0,best:0};
+  c.games++;
+  if(win){c.wins++;c.total+=secs;c.best=c.best?Math.min(c.best,secs):secs}
+  save('klotzStats',st);
+}
+function renderStats(){
+  const st=load('klotzStats')||{days:{},cat:{}};
+  const table=(head,rows)=>`<table class="st"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+  const days=Object.keys(st.days).sort().reverse(),sum=days.reduce((a,d)=>a+st.days[d],0);
+  $('stats').innerHTML=!sum?'<p>Noch keine Spiele. Beende ein Rätsel, dann erscheint es hier.</p>':
+    `<h2>Zeiten je Kategorie</h2>`+table(['Kategorie','Spiele','Gelöst','Ø Zeit','Beste'],Object.entries(st.cat).sort().map(([k,c])=>[k,c.games,c.wins,c.wins?fmt(Math.round(c.total/c.wins)):'–',c.wins?fmt(c.best):'–']))+
+    `<h2>Spiele pro Tag</h2><p>Im Schnitt ${(sum/days.length).toFixed(1).replace('.',',')} an Spieltagen</p>`+table(['Tag','Spiele'],days.slice(0,14).map(d=>[d.split('-').reverse().join('.'),st.days[d]]));
+}
+for(const [id,on] of [['tabGame',false],['tabStats',true]])$(id).onclick=()=>{
+  inStats=on;awake(!on);if(on)renderStats();
+  document.querySelector('main').classList.toggle('stats',on);
+  $('tabGame').ariaPressed=!on;$('tabStats').ariaPressed=on;
+};
 ranking();
 
 (async()=>{
