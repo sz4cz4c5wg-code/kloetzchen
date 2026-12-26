@@ -82,21 +82,44 @@ td.f.e{background:#ef4444}.win td.f.e{background:#22c55e}
 .card:has(#wrap){margin:10px -4px;padding:8px 1px;border-radius:0}
 #wrap{overflow:auto;max-height:80vh}table{touch-action:pan-x pan-y}td{touch-action:none}
 #zoom{width:48px;height:48px;padding:0;border-radius:50%;font-size:22px}
-th.r{padding-right:3px;word-spacing:-2px}
+th.r{padding-right:3px;word-spacing:1px}
 #admin summary{margin:8px 0}
 #admin table.st svg{width:30px;height:40px}#admin tr{cursor:pointer}#admin td{overflow-wrap:anywhere}#admin .card>svg{width:90px;height:120px}
+main:not(.play)>#top,main:not(.play)>#info,main:not(.play)>#board,main:not(.play)>#mode,main:not(.play)>#actions{display:none!important}
+main.play>:not(#top):not(#info):not(#board):not(#mode):not(#actions):not(#upd):not(#fb):not(#fbMsg){display:none!important}
+html.play,html.play body{overflow:hidden;overscroll-behavior:none;height:100%}
+#top{display:flex;justify-content:space-between}#top button{width:44px;height:40px;padding:0;font-size:22px}
+main.play{padding-top:4px}main.play #info{margin:4px 0}main.play .card:has(#wrap){margin:4px -4px}main.play nav{margin:5px 0}
+main.play #bar{margin-bottom:4px}main.play #fb{position:fixed;left:8px;right:8px;top:60px;z-index:15}
+#play{background:var(--pri);border-color:var(--pri);color:#fff;font-size:20px;padding:12px 40px}
+#help{display:none;text-align:left;padding:10px 14px}main.help #help{display:block}
+main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
+#help ul{padding-left:18px;margin:0}#help li{display:list-item;background:none;padding:0;margin:8px 0;border-radius:0}
 </style>
 </head>
 <body>
 <main>
+<div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="bug2" aria-label="Fehler melden">🐞</button></div>
 <h1>Klötzchen</h1>
 <div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
-<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button></nav>
+<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button><button id="tabHelp" aria-pressed="false" aria-label="Anleitung">📖</button></nav>
+<section id="help" class="card"><h2>So geht’s</h2><ul>
+<li>Die Zahlen am Rand zeigen, wie viele Felder in der Reihe am Stück gefüllt werden. „3 1“ heißt: drei am Stück, mindestens eine Lücke, dann eins.</li>
+<li>Mit ■ füllst du Felder, mit × markierst du leere. Du kannst auch wischen, die ersten beiden Felder legen die Richtung fest.</li>
+<li>Jedes falsche ■ oder × kostet eines deiner 3 Leben.</li>
+<li>Ist eine Reihe fertig, werden die restlichen Felder automatisch angekreuzt.</li>
+<li>💡 deckt einmal pro Rätsel ein Feld auf. 🔍 vergrößert die Felder, verschieben kannst du über die Randzahlen.</li>
+<li>↺ Neustart beginnt dasselbe Rätsel von vorn, ← führt ins Menü. Dort pausiert die Uhr.</li>
+<li>📅 Das Tagesrätsel ist für alle gleich. Deine erste Lösung des Tages zählt für die Rangliste.</li>
+<li>Unter „Profil“ meldest du dich an, baust deine Figur und setzt deinen Status. So bleibt dein Spielstand erhalten.</li>
+<li>Fehler oder Ideen? Nutze 🐞 und 💡 Wunsch.</li>
+</ul></section>
 <section id="prof" class="card"></section>
 <div class="card" id="acc"></div>
 <section id="stats" class="card"></section>
 <nav id="sizes"></nav>
 <nav id="levels"></nav>
+<nav><button id="play">▶ Spielen</button></nav>
 <details id="profile"><summary><span id="me"></span> Mein Profil</summary>
 <div id="big"></div>
 <input id="name" maxlength="16" placeholder="Dein Name" aria-label="Dein Name">
@@ -104,13 +127,13 @@ th.r{padding-right:3px;word-spacing:-2px}
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
 <div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
-<div class="card"><div id="bar"><span id="lives" role="img"></span><button id="zoom" aria-pressed="false" aria-label="Lupe">🔍</button><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
+<div class="card" id="board"><div id="bar"><span id="lives" role="img"></span><button id="zoom" aria-pressed="false" aria-label="Lupe">🔍</button><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
 <div id="wrap"><table id="grid"></table></div></div>
 <nav id="mode">
 <button id="fill" aria-pressed="true" aria-label="Füllen">■</button>
 <button id="mark" aria-pressed="false" aria-label="Markieren">×</button>
 </nav>
-<nav><button id="reset">↺ Neustart</button><button id="new">Neues Rätsel</button></nav>
+<nav id="actions"><button id="reset">↺ Neustart</button><button id="new">Neues Rätsel</button></nav>
 <nav><button id="bug">🐞 Fehler melden</button><button id="wish">💡 Wunsch</button></nav>
 <div id="fb" class="card" hidden><b id="fbTitle"></b><textarea id="fbText" rows="4" maxlength="1000"></textarea><nav><button id="fbSend">Senden</button><button id="fbClose">Abbrechen</button></nav></div>
 <p id="fbMsg" role="status"></p>
@@ -176,6 +199,7 @@ function newGame(seed,lv=level){
   rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
   size();show();check();
   if(sv)restore(sv);
+  if(away)held=start&&!done?Date.now()-start:0;
 }
 let inRace=null,daily=null;
 function fmt(s){return `${s/60|0}:${String(s%60).padStart(2,'0')} min`}
@@ -243,8 +267,14 @@ function size(){
   if(!w)return;
   g.style.setProperty('--s','8px');
   const clue=Math.max(0,...[...g.querySelectorAll('th.r')].map(t=>t.offsetWidth));
-  const fit=Math.floor((w-clue-3)/n);
-  g.style.setProperty('--s',(zoom?Math.max(36,fit):Math.min(68,fit))+'px');
+  const wrap=$('wrap'),root=getComputedStyle(document.documentElement);
+  wrap.style.maxHeight='none';
+  const rest=document.querySelector('main').offsetHeight-g.offsetHeight;
+  const room=innerHeight-rest-parseFloat(root.paddingTop)-parseFloat(root.paddingBottom)-2;
+  const head=g.querySelector('tr').offsetHeight;
+  const fit=Math.min(Math.floor((w-clue-3)/n),Math.floor((room-head-4)/n));
+  g.style.setProperty('--s',(zoom?Math.max(36,fit):Math.max(12,Math.min(68,fit)))+'px');
+  wrap.style.maxHeight=Math.max(150,room)+'px';
 }
 addEventListener('resize',size);
 function begin(){if(!start){start=Date.now();tick=setInterval(show,1000)}}
@@ -472,7 +502,7 @@ async function ranking(){
     }));
   }catch{$('dayinfo').textContent='Ranking gerade nicht erreichbar.'}
 }
-$('daily').onclick=enterDaily;
+$('daily').onclick=()=>{showGame(true);enterDaily()};
 function record(win,secs){
   const st=load('klotzStats')||{days:{},cat:{}},day=today();
   const key=daily?'Tagesrätsel':`${n}×${n} ${['Leicht','Mittel','Schwer'][cur]}`;
@@ -493,16 +523,24 @@ function statsHtml(st){
     `<h2>Zeiten je Kategorie</h2>`+table(['Kategorie','Spiele','Gelöst','Ø Zeit','Beste'],Object.entries(st.cat).sort().map(([k,c])=>[k,c.games,c.wins,c.wins?fmt(Math.round(c.total/c.wins)):'–',c.wins?fmt(c.best):'–']))+
     `<h2>Spiele pro Tag</h2><p>Im Schnitt ${(sum/days.length).toFixed(1).replace('.',',')} an Spieltagen</p>`+table(['Tag','Spiele'],days.slice(0,14).map(d=>[d.split('-').reverse().join('.'),st.days[d]]));
 }
+// Menü und Spielansicht: die Uhr läuft nur in der Spielansicht
+function showGame(on){
+  document.querySelector('main').classList.toggle('play',on);
+  document.documentElement.classList.toggle('play',on);
+  inStats=!on;awake(on);scrollTo(0,0);
+  if(on)size();
+}
+$('play').onclick=()=>showGame(true);
+$('back').onclick=()=>{$('fb').hidden=true;showGame(false)};
+showGame(false);
 // Login und Figur im eigenen Reiter
 $('prof').append($('acc'),$('profile'));
 $('profile').open=true;
-for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof']])$(id).onclick=()=>{
-  inStats=!!view;awake(!view);
+for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof'],['tabHelp','help']])$(id).onclick=()=>{
   if(view==='stats'){renderStats();reports()}
   const m=document.querySelector('main');
-  m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');
+  m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');m.classList.toggle('help',view==='help');
   for(const b of $('tabs').children)b.ariaPressed=b.id===id;
-  if(!view)size();
 };
 ranking();
 
@@ -621,7 +659,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=12;
+const VERSION=14;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -645,7 +683,7 @@ const openFb=k=>{
   $('fbTitle').textContent=k==='Fehler'?'Was ist passiert?':'Was wünschst du dir?';
   $('fbText').focus();
 };
-$('bug').onclick=()=>openFb('Fehler');
+$('bug').onclick=$('bug2').onclick=()=>openFb('Fehler');
 $('wish').onclick=()=>openFb('Wunsch');
 $('fbClose').onclick=()=>$('fb').hidden=true;
 $('fbSend').onclick=async()=>{
