@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nonogramm</title>
-<meta name="claude:search" content="Ein werbefreies Nonogramm-Rätselspiel (Picross, japanisches Bilderrätsel) im Browser. Allein oder im Wettrennen: man füllt Felder nach Zahlenhinweisen, wählt 5×5, 10×10 oder 15×15 und misst seine Zeit.">
+<title>Klötzchen</title>
+<meta name="claude:search" content="Ein werbefreies Bilderrätsel mit Zahlenhinweisen. Man füllt Kästchen, spielt drei Schwierigkeitsstufen oder die tägliche Challenge mit Rangliste.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klötzchen">
 <style>
 :root{color-scheme:light;--bg:#eef2f6;--cell:#fff;--ink:#14233b;--line:#b7c3d3;--acc:#e8b400;--dim:#97a3b5;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a2c;--cell:#19263d;--ink:#e8eef8;--line:#374967;--acc:#ffcc33;--dim:#687894}}
@@ -57,7 +58,7 @@ table{touch-action:none}input{-webkit-user-select:text;user-select:text}
 </head>
 <body>
 <main>
-<h1>Nonogramm</h1>
+<h1>Klötzchen</h1>
 <nav id="sizes"></nav>
 <nav id="levels"></nav>
 <details id="profile"><summary><span id="me"></span> Mein Profil</summary>
@@ -122,7 +123,7 @@ function make(){
     if(solvable(rows,cols)){sol=g;return}
   }
 }
-const best=v=>{try{if(v)localStorage['nono'+n+'-'+cur]=v;return +localStorage['nono'+n+'-'+cur]||0}catch{return 0}};
+const best=v=>{try{if(v)localStorage['klotz'+n+'-'+cur]=v;return +localStorage['klotz'+n+'-'+cur]||0}catch{return 0}};
 function newGame(seed,lv=level){
   cur=lv;
   inRace=null;daily=null;rnd=seed===undefined?Math.random:seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
@@ -238,11 +239,11 @@ function avatar(a){
   return `<svg viewBox="0 0 48 56" aria-hidden="true">${back}<path d="M6 56q0-18 18-18t18 18z" fill="${SHIRT[sh]}"/><path d="M20 32h8v8q-4 4-8 0z" fill="${SKIN[sk]}"/><circle cx="24" cy="22" r="13" fill="${SKIN[sk]}"/>${front}<circle cx="19" cy="23" r="1.7" fill="#111827"/><circle cx="29" cy="23" r="1.7" fill="#111827"/><path d="M20 30q4 3 8 0" fill="none" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>${ex}</svg>`;
 }
 let av=PARTS.map(([,l])=>Math.random()*l.length|0);
-try{const p=JSON.parse(localStorage.nonoAv||'null');if(p)av=norm(p);$('name').value=localStorage.nonoName||''}catch{}
+try{const p=JSON.parse(localStorage.klotzAv||'null');if(p)av=norm(p);$('name').value=localStorage.klotzName||''}catch{}
 function choose(v){av=v;face();if(inRace&&mine)report(done)}
 function face(){
   $('me').innerHTML=$('big').innerHTML=avatar(av);
-  try{localStorage.nonoAv=JSON.stringify(av)}catch{}
+  try{localStorage.klotzAv=JSON.stringify(av)}catch{}
   $('parts').replaceChildren(...PARTS.map(([t,l],i)=>{
     const row=document.createElement('fieldset');row.innerHTML=`<legend>${t}</legend>`;
     l.forEach((val,k)=>{
@@ -254,7 +255,7 @@ function face(){
     return row;
   }));
 }
-$('name').onchange=()=>{try{localStorage.nonoName=$('name').value}catch{}if(inRace&&mine)report(done)};
+$('name').onchange=()=>{try{localStorage.klotzName=$('name').value}catch{}if(inRace&&mine)report(done)};
 face();
 function pick(s){n=s;[...$('sizes').children].forEach((c,i)=>c.ariaPressed=[5,10,15][i]===s)}
 let mine,race,players=[],pending=null,busy=false;
@@ -292,32 +293,32 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).form
 const load=k=>{try{return JSON.parse(localStorage[k]||'null')}catch{return null}};
 const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
 const api=(q,o={})=>fetch(SB_URL+'/rest/v1/scores'+q,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'}});
-let device=load('nonoDevice');
-if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('nonoDevice',device)}
+let device=load('klotzDevice');
+if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);save('klotzDevice',device)}
 function enterDaily(){
   const day=today();
-  let d=load('nonoDaily10');
+  let d=load('klotzDaily');
   if(!d||d.day!==day)d={day,start:0,time:0};
   pick(10);newGame(+day.replaceAll('-',''),1);daily=day;
-  start=d.start||Date.now();save('nonoDaily10',{...d,start});
+  start=d.start||Date.now();save('klotzDaily',{...d,start});
   tick=setInterval(show,1000);show();
   $('dayinfo').textContent=d.time?`Deine gewertete Zeit heute: ${d.time} s`:'Die Zeit läuft!';
   ranking();
 }
 function solved(){
-  const d=load('nonoDaily10')||{day:daily,start,time:0};
+  const d=load('klotzDaily')||{day:daily,start,time:0};
   if(d.day!==daily||d.time)return;
-  d.time=Math.max(1,Math.floor((Date.now()-d.start)/1000));save('nonoDaily10',d);
+  d.time=Math.max(1,Math.floor((Date.now()-d.start)/1000));save('klotzDaily',d);
   $('dayinfo').textContent=`Deine gewertete Zeit heute: ${d.time} s`;
   ranking();
 }
 async function ranking(){
   if(!SB_URL){$('dayinfo').textContent+=' (Ranking noch nicht eingerichtet)';return}
-  const day=today(),d=load('nonoDaily10');
+  const day=today(),d=load('klotzDaily');
   try{
     if(d&&d.day===day&&d.time&&!d.sent){
       const r=await api('',{method:'POST',body:JSON.stringify({day,device,av,time:d.time,name:$('name').value.trim().slice(0,16)||'Anonym'})});
-      if(r.ok||r.status===409)save('nonoDaily10',{...d,sent:true});
+      if(r.ok||r.status===409)save('klotzDaily',{...d,sent:true});
     }
     const r=await api(`?day=eq.${day}&select=name,av,time&order=time&limit=20`);
     if(!r.ok)throw 0;
