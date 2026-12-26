@@ -73,6 +73,7 @@ main.prof>:not(h1):not(#tabs):not(#prof):not(#upd){display:none!important}
 #prof>*{box-shadow:none;background:none;margin:0}#profile>summary{display:none}
 #acc input{width:80%;margin:6px 0}#acc button{margin:4px}#set summary{margin:8px 0}
 li small{margin-left:auto;font-style:italic;color:var(--dim);overflow-wrap:anywhere;text-align:right}
+#set:not([open])>:not(summary){display:none!important}
 </style>
 </head>
 <body>
@@ -351,7 +352,7 @@ function badge(){
   if(u)$('name').value=u.name;
   if(u&&b){
     const t=document.createElement('span'),m=document.createElement('small');
-    t.textContent=u.name;m.textContent=load('klotzStatus')||'';t.append(document.createElement('br'),m);
+    t.textContent='Eingeloggt als '+u.name;m.textContent=load('klotzStatus')||'';t.append(document.createElement('br'),m);
     b.innerHTML=avatar(av);b.append(t);
   }
 }
@@ -500,7 +501,7 @@ function replace(data){
   save('kLast',JSON.stringify(dump()));location.reload();
 }
 function account(msg=''){
-  $('acc').innerHTML=user?'<b></b><input id="stat" maxlength="60" placeholder="Dein Status, z. B. Rätsle gerade"><details id="set"><summary>Name &amp; Passwort ändern</summary><input id="nn" maxlength="16" placeholder="Neuer Benutzername" autocapitalize="none"><button id="rn">Name ändern</button><input id="po" type="password" placeholder="Altes Passwort"><input id="pn" type="password" placeholder="Neues Passwort"><button id="cp">Passwort ändern</button></details><nav><button id="out">Abmelden</button></nav><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
+  $('acc').innerHTML=user?'<b></b><nav><button id="out">Logout</button></nav><input id="stat" maxlength="60" placeholder="Dein Status, z. B. Rätsle gerade"><details id="set"><summary>⚙️ Konto ändern</summary><input id="nn" maxlength="16" placeholder="Neuer Benutzername" autocapitalize="none"><button id="rn">Name ändern</button><input id="po" type="password" placeholder="Altes Passwort"><input id="pn" type="password" placeholder="Neues Passwort"><button id="cp">Passwort ändern</button></details><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
   $('acc').querySelector('p').textContent=msg;
   if(user){
     badge();
@@ -558,7 +559,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=7;
+const VERSION=8;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
