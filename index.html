@@ -106,7 +106,7 @@ main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
 <section id="help" class="card"><h2>So geht’s</h2><ul>
 <li>Die Zahlen am Rand zeigen, wie viele Felder in der Reihe am Stück gefüllt werden. „3 1“ heißt: drei am Stück, mindestens eine Lücke, dann eins.</li>
 <li>Mit ■ füllst du Felder, mit × markierst du leere. Du kannst auch wischen, die ersten beiden Felder legen die Richtung fest.</li>
-<li>Jedes falsche ■ oder × kostet eines deiner 3 Leben.</li>
+<li>Jedes falsche ■ oder × kostet eines deiner 3 Leben. Was gesetzt ist, bleibt: Es gibt kein Zurück.</li>
 <li>Ist eine Reihe fertig, werden die restlichen Felder automatisch angekreuzt.</li>
 <li>💡 deckt einmal pro Rätsel ein Feld auf. 🔍 vergrößert die Felder, verschieben kannst du über die Randzahlen.</li>
 <li>↺ Neustart beginnt dasselbe Rätsel von vorn, ← führt ins Menü. Dort pausiert die Uhr.</li>
@@ -218,7 +218,8 @@ function pause(){
 }
 function restore(v){
   $('grid').querySelectorAll('td').forEach((t,i)=>{
-    const c=(v.cells[i]||'').split(' ').filter(Boolean);
+    let c=(v.cells[i]||'').split(' ').filter(Boolean);
+    if(c.includes('x')&&sol[t.dataset.y][t.dataset.x])c=[];
     if(c.length)t.classList.add(...c);
     state[t.dataset.y][t.dataset.x]=c.includes('f')?1:c.includes('x')?2:0;
   });
@@ -283,7 +284,7 @@ function put(td,v){
   td.classList.toggle('f',v===1);td.classList.toggle('x',v===2);
 }
 function set(td){
-  if(done||paint===null||!td||td.tagName!=='TD'||td.matches('.f,.e'))return;
+  if(done||paint===null||!td||td.tagName!=='TD'||td.matches('.f,.x,.e'))return;
   const {x,y}=td.dataset;
   begin();
   if((paint===1&&!sol[y][x])||(paint===2&&sol[y][x])){
@@ -659,7 +660,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=14;
+const VERSION=15;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
