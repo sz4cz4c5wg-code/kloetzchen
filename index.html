@@ -74,6 +74,7 @@ main.prof>:not(h1):not(#tabs):not(#prof):not(#upd){display:none!important}
 #acc input{width:80%;margin:6px 0}#acc button{margin:4px}#set summary{margin:8px 0}
 li small{margin-left:auto;font-style:italic;color:var(--dim);overflow-wrap:anywhere;text-align:right}
 #set:not([open])>:not(summary){display:none!important}
+td.f.e{background:#ef4444}.win td.f.e{background:#22c55e}
 </style>
 </head>
 <body>
@@ -235,11 +236,11 @@ function set(td){
   if(done||paint===null||!td||td.tagName!=='TD'||td.matches('.f,.e'))return;
   const {x,y}=td.dataset;
   begin();
-  if(paint===1&&!sol[y][x]){
-    put(td,2);td.classList.add('e');paint=null;lives--;navigator.vibrate?.(150);
+  if((paint===1&&!sol[y][x])||(paint===2&&sol[y][x])){
+    put(td,sol[y][x]?1:2);td.classList.add('e');paint=null;lives--;navigator.vibrate?.(150);
     if(!lives){done=true;clearInterval(tick);record(false);if(inRace)report(false)}
     show();
-    if(lives)$('info').textContent='❌ Falsch! Ein Leben weg.';
+    if(lives){$('info').textContent='❌ Falsch! Ein Leben weg.';check();pause()}
     return;
   }
   put(td,paint);check();pause();
@@ -559,7 +560,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=8;
+const VERSION=9;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
