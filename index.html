@@ -86,7 +86,7 @@ th.r{padding-right:3px;word-spacing:1px}
 #admin summary{margin:8px 0}
 #admin table.st svg{width:30px;height:40px}#admin tr{cursor:pointer}#admin td{overflow-wrap:anywhere}#admin .card>svg{width:90px;height:120px}
 main:not(.play)>#top,main:not(.play)>#info,main:not(.play)>#rec,main:not(.play)>#board,main:not(.play)>#mode,main:not(.play)>#actions{display:none!important}
-main.play>:not(#top):not(#info):not(#board):not(#mode):not(#actions):not(#upd):not(#fb):not(#fbMsg):not(#rec){display:none!important}
+main.play>:not(#top):not(#info):not(#board):not(#mode):not(#actions):not(#upd):not(#fb):not(#fbMsg):not(#rec):not(#pbox){display:none!important}
 html.play,html.play body{overflow:hidden;overscroll-behavior:none;height:100%}
 #top{display:flex;justify-content:space-between}#top button{width:44px;height:40px;padding:0;font-size:22px}
 main.play{padding-top:4px}main.play #info{margin:4px 0}main.play .card:has(#wrap){margin:4px -4px}main.play nav{margin:5px 0}
@@ -100,11 +100,13 @@ main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 #players table.st svg{width:30px;height:40px}#players tr{cursor:pointer}#players .big svg{width:100px;height:134px}
 #tabs{gap:4px}#tabs button{padding:10px}#rec{margin:2px 0;font-weight:700;font-size:14px}
 #open nav button{font-size:14px}
+#pbox{position:fixed;inset:8px;z-index:16;overflow:auto;margin:0;padding-top:max(10px,env(safe-area-inset-top))}#pbox[hidden]{display:none}#pbox ol{list-style:none;padding:0}
+main.guest>#sizes,main.guest>#levels,main.guest>#dailycard,main.guest>#open,main.guest #tabStats,main.guest #tabPlayers{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="bug2" aria-label="Fehler melden">🐞</button></div>
+<div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="pstat" aria-label="Statistik zu diesem Rätsel">📊</button><button id="bug2" aria-label="Fehler melden">🐞</button></div>
 <h1>Klötzchen</h1>
 <div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
 <nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button><button id="tabPlayers" aria-pressed="false" aria-label="Spieler">👥</button><button id="tabHelp" aria-pressed="false" aria-label="Anleitung">📖</button></nav>
@@ -132,7 +134,7 @@ main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 <input id="name" maxlength="16" placeholder="Dein Name" aria-label="Dein Name">
 <div id="parts"></div></details>
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
-<div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
+<div class="card" id="dailycard"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
 <p id="rec"></p>
 <div class="card" id="board"><div id="bar"><span id="lives" role="img"></span><button id="zoom" aria-pressed="false" aria-label="Lupe">🔍</button><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
@@ -146,6 +148,7 @@ main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 <div id="fb" class="card" hidden><b id="fbTitle"></b><textarea id="fbText" rows="4" maxlength="1000"></textarea><nav><button id="fbSend">Senden</button><button id="fbClose">Abbrechen</button></nav></div>
 <p id="fbMsg" role="status"></p>
 <section id="reports" class="card"><h2>Fehler &amp; Wünsche</h2><button id="copy">📋 Für Claude kopieren</button> <button id="archive" hidden aria-pressed="false">🗄️ Archiv</button><ul id="list"></ul></section>
+<div id="pbox" class="card" hidden><button id="pback">← Zurück zum Spiel</button><h2 id="ptitle"></h2><ol id="plist"></ol></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -254,7 +257,7 @@ function show(){
   $('lives').innerHTML='<i></i>'.repeat(lives)+'<i class="weg"></i>'.repeat(3-lives);
   $('lives').ariaLabel=`${lives} von 3 Leben`;
   $('joker').disabled=!joker||done;
-  $('info').textContent=(done?(lives?`Gelöst in ${fmt(s)} 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${fmt(s)}`)+(b?`, Bestzeit: ${fmt(b)}`:'');
+  $('info').textContent=(done?(lives?`Gelöst in ${fmt(s)} 🎉`:'💥 Game over! Starte ein neues Rätsel.'):`Zeit: ${fmt(s)}`);
 }
 function fireworks(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -378,6 +381,7 @@ for(const s of [5,10,15]){
 $('zoom').onclick=()=>{zoom=!zoom;$('zoom').ariaPressed=zoom;size()};
 function advance(k){const a=load('klotzNr')||{};a[k]=nr+1;save('klotzNr',a)}
 $('new').onclick=()=>{
+  if(guest())return toLogin();
   const k=n+'-'+level;
   if(nr&&!(done&&lives))advance(k);
   slot=k;keep(null);start=0;newGame();
@@ -389,6 +393,7 @@ $('new').onclick=()=>{
 });
 $('joker').onclick=useJoker;
 $('reset').onclick=()=>{
+  if(guest()&&load('kTest'))return toLogin();
   clearInterval(tick);done=false;lives=3;joker=true;paint=null;keep(null);
   state=state.map(r=>r.map(()=>0));
   $('grid').className='';
@@ -525,6 +530,7 @@ async function ranking(){
 }
 $('daily').onclick=()=>{showGame(true);enterDaily()};
 function record(win,secs){
+  if(guest())save('kTest',1);
   const st=load('klotzStats')||{days:{},cat:{}},day=today();
   const key=daily?'Tagesrätsel':`${n}×${n} ${['Leicht','Mittel','Schwer'][cur]}`;
   st.days[day]=(st.days[day]||0)+1;
@@ -549,7 +555,7 @@ function showGame(on){
   document.querySelector('main').classList.toggle('play',on);
   document.documentElement.classList.toggle('play',on);
   inStats=!on;awake(on);scrollTo(0,0);
-  if(on)size();else queueMicrotask(openList);
+  if(on)size();else queueMicrotask(()=>{openList();gate()});
 }
 // Angefangene Rätsel zum Weiterspielen
 function openList(){
@@ -568,7 +574,20 @@ function openList(){
   }
   $('open').replaceChildren(head,nav);$('open').hidden=!list.length;
 }
-$('play').onclick=()=>showGame(true);
+// Ohne Login gibt es genau ein Testspiel: 10×10 leicht
+const guest=()=>!load('kUser');
+function toLogin(){showGame(false);$('tabProf').click()}
+function gate(){
+  document.querySelector('main').classList.toggle('guest',guest());
+  $('play').textContent=!guest()?'▶ Spielen':load('kTest')?'🔒 Zum Weiterspielen einloggen':'▶ Testspiel 10×10 leicht';
+}
+$('play').onclick=()=>{
+  if(guest()){
+    if(load('kTest'))return toLogin();
+    pick(10);level=0;newGame();
+  }
+  showGame(true);
+};
 $('back').onclick=()=>{$('fb').hidden=true;showGame(false)};
 showGame(false);
 // Login und Figur im eigenen Reiter
@@ -639,6 +658,7 @@ async function adminPanel(){
   box.append(table,view);$('acc').append(box);
 }
 function account(msg=''){
+  gate();
   $('acc').innerHTML=user?'<b></b><nav><button id="out">Logout</button></nav><input id="stat" maxlength="60" placeholder="Dein Status, z. B. Rätsle gerade"><details id="set"><summary>⚙️ Konto ändern</summary><input id="nn" maxlength="16" placeholder="Neuer Benutzername" autocapitalize="none"><button id="rn">Name ändern</button><input id="po" type="password" placeholder="Altes Passwort"><input id="pn" type="password" placeholder="Neues Passwort"><button id="cp">Passwort ändern</button></details><p></p>':'<input id="un" placeholder="Benutzername" autocapitalize="none" autocomplete="username" maxlength="16"> <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password"><nav><button id="in">Einloggen</button><button id="reg">Registrieren</button></nav><p></p>';
   $('acc').querySelector('p').textContent=msg;
   if(user){
@@ -698,7 +718,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=17;
+const VERSION=19;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -781,13 +801,13 @@ async function showRec(){
   const paint_=()=>{
     if(!nr){$('rec').textContent='';return}
     const best=res.filter(r=>r.p===pid(nr)).sort((a,b)=>a.t-b.t)[0];
-    $('rec').textContent=`Rätsel #${nr}`+(best?` · 🏆 ${best.n} ${fmt(best.t)}`:' · noch ungelöst');
+    $('rec').textContent=`Rätsel #${nr}`+(best?` · 🏆 Bestzeit: ${best.n}, ${fmt(best.t)}`:' · noch ungelöst');
   };
   paint_();await loadRes();paint_();
 }
 async function submit(k,t,m){
   if(!user){$('rec').textContent='Melde dich an, damit deine Zeit zählt.';return}
-  try{await rpc('result',{p_token:user.token,p_puzzle:pid(k),p_time:t,p_mistakes:m});await loadRes()}catch{}
+  try{await rpc('result',{p_token:user.token,p_puzzle:pid(k),p_time:t,p_mistakes:m});await showRec()}catch{}
 }
 setInterval(()=>{
   if(document.hidden)return;
@@ -848,6 +868,28 @@ async function community(view){
   }
   box.replaceChildren(back(),el('h2','Spieler'),table,view_);
 }
+
+// Wer hat das offene Rätsel wie schnell gelöst?
+$('pstat').onclick=async()=>{
+  const day=daily,num=nr,key=num?pid(num):'';
+  awake(false);$('pbox').hidden=false;
+  $('ptitle').textContent=day?'Tagesrätsel heute':`${n}×${n} ${['Leicht','Mittel','Schwer'][cur]} #${num}`;
+  const note=t=>{const li=document.createElement('li');li.textContent=t;$('plist').replaceChildren(li)};
+  note('Lade …');
+  try{
+    let rows;
+    if(day){const r=await api(`?day=eq.${day}&select=name,time&order=time`);if(!r.ok)throw 0;rows=(await r.json()).map(x=>({n:x.name,t:x.time}))}
+    else rows=((await rpc('results',{}))||[]).filter(x=>x.p===key).sort((a,b)=>a.t-b.t);
+    if(!rows.length)return note('Noch hat niemand gewonnen.');
+    $('plist').replaceChildren(...rows.map((x,i)=>{
+      const li=document.createElement('li');
+      li.textContent=`${i?i+1+'.':'🏆'} ${x.n}: ${fmt(x.t)}`+(x.m===undefined?'':x.m?` · ${x.m} Fehler`:' · fehlerfrei');
+      return li;
+    }));
+  }catch{note('Gerade nicht erreichbar.')}
+};
+const closeStats=()=>{$('pbox').hidden=true};
+$('pback').onclick=()=>{closeStats();awake(true)};
 
 (async()=>{
   const db=await window.claude?.use('db'),user=await window.claude?.use('user');
