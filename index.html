@@ -99,6 +99,7 @@ main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
 main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 #players table.st svg{width:30px;height:40px}#players tr{cursor:pointer}#players .big svg{width:100px;height:134px}
 #tabs{gap:4px}#tabs button{padding:10px}#rec{margin:2px 0;font-weight:700;font-size:14px}
+#open nav button{font-size:14px}
 </style>
 </head>
 <body>
@@ -124,6 +125,7 @@ main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 <section id="stats" class="card"></section>
 <nav id="sizes"></nav>
 <nav id="levels"></nav>
+<div class="card" id="open" hidden></div>
 <nav><button id="play">▶ Spielen</button></nav>
 <details id="profile"><summary><span id="me"></span> Mein Profil</summary>
 <div id="big"></div>
@@ -143,7 +145,7 @@ main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
 <nav><button id="bug">🐞 Fehler melden</button><button id="wish">💡 Wunsch</button></nav>
 <div id="fb" class="card" hidden><b id="fbTitle"></b><textarea id="fbText" rows="4" maxlength="1000"></textarea><nav><button id="fbSend">Senden</button><button id="fbClose">Abbrechen</button></nav></div>
 <p id="fbMsg" role="status"></p>
-<section id="reports" class="card"><h2>Fehler &amp; Wünsche</h2><button id="copy">📋 Für Claude kopieren</button><ul id="list"></ul></section>
+<section id="reports" class="card"><h2>Fehler &amp; Wünsche</h2><button id="copy">📋 Für Claude kopieren</button> <button id="archive" hidden aria-pressed="false">🗄️ Archiv</button><ul id="list"></ul></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -547,7 +549,24 @@ function showGame(on){
   document.querySelector('main').classList.toggle('play',on);
   document.documentElement.classList.toggle('play',on);
   inStats=!on;awake(on);scrollTo(0,0);
-  if(on)size();
+  if(on)size();else queueMicrotask(openList);
+}
+// Angefangene Rätsel zum Weiterspielen
+function openList(){
+  const list=Object.entries(load('klotzSaves')||{}).filter(([k,v])=>k==='daily'?v.day===today():v.nr);
+  const head=document.createElement('b');head.textContent='Angefangen';
+  const nav=document.createElement('nav');
+  for(const [k,v] of list){
+    const [size_,lv]=k.split('-').map(Number),b=document.createElement('button');
+    b.textContent=(k==='daily'?'📅 Tagesrätsel':`${size_}×${size_} ${['Leicht','Mittel','Schwer'][lv]} #${v.nr}`)+` · ${fmt(Math.round(v.used/1000))}`;
+    b.onclick=()=>{
+      showGame(true);
+      if(k==='daily')return enterDaily();
+      pick(size_);level=lv;[...$('levels').children].forEach((c,i)=>c.ariaPressed=i===lv);newGame();
+    };
+    nav.append(b);
+  }
+  $('open').replaceChildren(head,nav);$('open').hidden=!list.length;
 }
 $('play').onclick=()=>showGame(true);
 $('back').onclick=()=>{$('fb').hidden=true;showGame(false)};
@@ -679,7 +698,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=16;
+const VERSION=17;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -719,15 +738,34 @@ $('fbSend').onclick=async()=>{
   $('fbSend').disabled=false;
 };
 const line=f=>`[${f.kind}] ${f.name}, ${f.created.slice(0,10)}: ${f.text} (${f.info})`;
+let archived=false;
 async function reports(){
+  let admin=false;
+  try{admin=!!(user&&await rpc('users',{p_token:user.token}))}catch{}
+  $('archive').hidden=!admin;if(!admin)archived=false;
+  $('archive').ariaPressed=archived;
   try{
-    const r=await fbApi('?select=created,kind,name,text,info&order=created.desc&limit=50');
+    const r=await fbApi(`?select=id,created,kind,name,text,info&done=is.${archived}&order=created.desc&limit=50`);
     if(!r.ok)throw 0;
     all=await r.json();
-    $('list').replaceChildren(...all.map(f=>{const li=document.createElement('li');li.textContent=`${f.kind==='Fehler'?'🐞':'💡'} ${f.name}: ${f.text}`;return li}));
-    if(!all.length)$('list').textContent='Noch keine Meldungen.';
+    $('list').replaceChildren(...all.map(f=>{
+      const li=document.createElement('li'),t=document.createElement('span');
+      t.textContent=`${f.kind==='Fehler'?'🐞':'💡'} ${f.name}: ${f.text}`;li.append(t);
+      if(admin){
+        const b=document.createElement('button');b.textContent=archived?'↩':'✓';
+        b.ariaLabel=archived?'Zurückholen':'Erledigt';b.style.marginLeft='auto';
+        b.onclick=async()=>{
+          try{await rpc('done',{p_token:user.token,p_id:f.id,p_done:!archived});reports()}
+          catch{t.append(' (hat nicht geklappt)')}
+        };
+        li.append(b);
+      }
+      return li;
+    }));
+    if(!all.length)$('list').textContent=archived?'Das Archiv ist leer.':'Keine offenen Meldungen.';
   }catch{$('list').textContent='Meldungen gerade nicht erreichbar.'}
 }
+$('archive').onclick=()=>{archived=!archived;reports()};
 $('copy').onclick=async()=>{
   try{
     await navigator.clipboard.writeText('Fehler und Wünsche zu Klötzchen:\n'+all.map(line).join('\n'));
