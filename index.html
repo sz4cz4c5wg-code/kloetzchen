@@ -110,6 +110,7 @@ td.f.e{background:#6fb0b5}.win td.f.e{background:#22c55e}
 main.play #actions{margin:18px 0 2px}main.play #actions button{padding:6px 14px}
 main.play nav{margin:3px 0}main.play #info,main.play #rec{margin:0;font-size:13px;line-height:1.3}main.play .card:has(#wrap){margin:2px -4px;padding:2px 0}
 #top button{height:34px}#bar #zoom,#bar #joker{width:36px;height:36px;font-size:18px}main.play #bar{margin-bottom:0}
+th.ok,th span.ok{color:#a4babd}
 </style>
 </head>
 <body>
@@ -220,8 +221,8 @@ function newGame(seed,lv=level){
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
   const cls=(y,x)=>x&&x%5==0?'v':'';
-    g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.replace(/ /g,'<br>')}</th>`).join('')}</tr>`+
-  rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
+    g.innerHTML=`<tr><th></th>${cols.map((c,x)=>`<th class="c" id="c${x}">${c.split(' ').map(v=>`<span>${v}</span>`).join('<br>')}</th>`).join('')}</tr>`+
+  rows.map((r,y)=>`<tr class="${y&&y%5==0?'h':''}"><th class="r" id="r${y}">${r.split(' ').map(v=>`<span>${v}</span>`).join(' ')}</th>${cols.map((_,x)=>`<td class="${cls(y,x)}" data-y="${y}" data-x="${x}"></td>`).join('')}</tr>`).join('');
   size();show();check();
   if(sv)restore(sv);
   if(away)held=start&&!done?Date.now()-start:0;
@@ -248,7 +249,7 @@ function restore(v){
     if(c.length)t.classList.add(...c);
     state[t.dataset.y][t.dataset.x]=c.includes('f')?1:c.includes('x')?2:0;
   });
-  lives=v.lives;joker=v.joker;start=Date.now()-v.used;clearInterval(tick);tick=setInterval(show,1000);show();
+  greys();lives=v.lives;joker=v.joker;start=Date.now()-v.used;clearInterval(tick);tick=setInterval(show,1000);show();
 }
 let inStats=false;
 function awake(on){
@@ -332,6 +333,24 @@ function useJoker(){
   put(td,1);td.classList.add('j');
   show();check();
 }
+// Sicher erledigte Zahlen ausgrauen. Alle gesetzten Felder sind geprüft, daher gilt:
+// ein vom Rand aus abgeschlossener Block gehört sicher zur nächsten Zahl.
+function greys(){
+  for(let i=0;i<n;i++)for(const [id,line,want] of [['r'+i,state[i],rows[i]],['c'+i,state.map(a=>a[i]),cols[i]]]){
+    const th=$(id),spans=th.querySelectorAll('span'),safe=new Set();
+    const full=clue(parseInt(line.map(v=>+(v===1)).join(''),2))===want;
+    for(const dir of [1,-1]){
+      let k=dir>0?0:spans.length-1,run=0,j=dir>0?0:n-1;
+      for(;j>=0&&j<n&&line[j];j+=dir){
+        if(line[j]===1)run++;
+        else if(run){safe.add(k);k+=dir;run=0}
+      }
+      if(run&&(j<0||j>=n))safe.add(k);
+    }
+    th.classList.toggle('ok',full);
+    spans.forEach((e,k)=>e.classList.toggle('ok',full||safe.has(k)));
+  }
+}
 function check(){
   let win=true;
   for(let i=0;i<n;i++){
@@ -344,6 +363,7 @@ function check(){
     }
     win=win&&r&&c;
   }
+  greys();
   if(inRace&&start)report(win);
   if(win&&start){
     done=true;clearInterval(tick);$('grid').className='win';
@@ -726,7 +746,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=21;
+const VERSION=22;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
