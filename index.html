@@ -85,8 +85,8 @@ td.f.e{background:#ef4444}.win td.f.e{background:#22c55e}
 th.r{padding-right:3px;word-spacing:1px}
 #admin summary{margin:8px 0}
 #admin table.st svg{width:30px;height:40px}#admin tr{cursor:pointer}#admin td{overflow-wrap:anywhere}#admin .card>svg{width:90px;height:120px}
-main:not(.play)>#top,main:not(.play)>#info,main:not(.play)>#board,main:not(.play)>#mode,main:not(.play)>#actions{display:none!important}
-main.play>:not(#top):not(#info):not(#board):not(#mode):not(#actions):not(#upd):not(#fb):not(#fbMsg){display:none!important}
+main:not(.play)>#top,main:not(.play)>#info,main:not(.play)>#rec,main:not(.play)>#board,main:not(.play)>#mode,main:not(.play)>#actions{display:none!important}
+main.play>:not(#top):not(#info):not(#board):not(#mode):not(#actions):not(#upd):not(#fb):not(#fbMsg):not(#rec){display:none!important}
 html.play,html.play body{overflow:hidden;overscroll-behavior:none;height:100%}
 #top{display:flex;justify-content:space-between}#top button{width:44px;height:40px;padding:0;font-size:22px}
 main.play{padding-top:4px}main.play #info{margin:4px 0}main.play .card:has(#wrap){margin:4px -4px}main.play nav{margin:5px 0}
@@ -95,6 +95,10 @@ main.play #bar{margin-bottom:4px}main.play #fb{position:fixed;left:8px;right:8px
 #help{display:none;text-align:left;padding:10px 14px}main.help #help{display:block}
 main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
 #help ul{padding-left:18px;margin:0}#help li{display:list-item;background:none;padding:0;margin:8px 0;border-radius:0}
+#players{display:none}main.players #players{display:block}
+main.players>:not(h1):not(#tabs):not(#players):not(#upd){display:none!important}
+#players table.st svg{width:30px;height:40px}#players tr{cursor:pointer}#players .big svg{width:100px;height:134px}
+#tabs{gap:4px}#tabs button{padding:10px}#rec{margin:2px 0;font-weight:700;font-size:14px}
 </style>
 </head>
 <body>
@@ -102,7 +106,8 @@ main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
 <div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="bug2" aria-label="Fehler melden">🐞</button></div>
 <h1>Klötzchen</h1>
 <div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
-<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button><button id="tabHelp" aria-pressed="false" aria-label="Anleitung">📖</button></nav>
+<nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button><button id="tabPlayers" aria-pressed="false" aria-label="Spieler">👥</button><button id="tabHelp" aria-pressed="false" aria-label="Anleitung">📖</button></nav>
+<section id="players" class="card"></section>
 <section id="help" class="card"><h2>So geht’s</h2><ul>
 <li>Die Zahlen am Rand zeigen, wie viele Felder in der Reihe am Stück gefüllt werden. „3 1“ heißt: drei am Stück, mindestens eine Lücke, dann eins.</li>
 <li>Mit ■ füllst du Felder, mit × markierst du leere. Du kannst auch wischen, die ersten beiden Felder legen die Richtung fest.</li>
@@ -127,13 +132,14 @@ main.help>:not(h1):not(#tabs):not(#help):not(#upd){display:none!important}
 <section id="race" hidden><button id="go">Wettrennen starten</button> <button id="join" hidden>Mitmachen</button><ol id="rank"></ol></section>
 <div class="card"><button id="daily">📅 Tagesrätsel 10×10</button><p id="dayinfo"></p><ol id="day"></ol></div>
 <p id="info" role="status"></p>
+<p id="rec"></p>
 <div class="card" id="board"><div id="bar"><span id="lives" role="img"></span><button id="zoom" aria-pressed="false" aria-label="Lupe">🔍</button><button id="joker" aria-label="Joker: eine Zelle zeigen" title="Joker">💡</button></div>
 <div id="wrap"><table id="grid"></table></div></div>
 <nav id="mode">
 <button id="fill" aria-pressed="true" aria-label="Füllen">■</button>
 <button id="mark" aria-pressed="false" aria-label="Markieren">×</button>
 </nav>
-<nav id="actions"><button id="reset">↺ Neustart</button><button id="new">Neues Rätsel</button></nav>
+<nav id="actions"><button id="reset">↺ Neustart</button><button id="new">Nächstes Rätsel ›</button></nav>
 <nav><button id="bug">🐞 Fehler melden</button><button id="wish">💡 Wunsch</button></nav>
 <div id="fb" class="card" hidden><b id="fbTitle"></b><textarea id="fbText" rows="4" maxlength="1000"></textarea><nav><button id="fbSend">Senden</button><button id="fbClose">Abbrechen</button></nav></div>
 <p id="fbMsg" role="status"></p>
@@ -190,7 +196,13 @@ const best=v=>{try{if(v)localStorage['klotz'+n+'-'+cur]=v;return +localStorage['
 function newGame(seed,lv=level){
   pause();cur=lv;inRace=null;daily=null;start=0;
   let sv;slot=n+'-'+cur;
-  if(seed===undefined){sv=(load('klotzSaves')||{})[slot];seed=sv?sv.seed:Math.random()*1e9|0}
+  nr=0;
+  // Gleiche Nummer = gleiches Rätsel für alle
+  if(seed===undefined){
+    sv=(load('klotzSaves')||{})[slot];if(sv&&!sv.nr)sv=null;
+    nr=sv?sv.nr:(load('klotzNr')||{})[slot]||1;seed=n*1000000+lv*100000+nr;
+  }
+  queueMicrotask(()=>showRec());
   sd=seed;rnd=seeded(seed);make();done=false;start=0;lives=3;joker=true;clearInterval(tick);
   state=Array.from({length:n},()=>Array(n).fill(0));
   const g=$('grid');g.className='';
@@ -205,14 +217,14 @@ let inRace=null,daily=null;
 function fmt(s){return `${s/60|0}:${String(s%60).padStart(2,'0')} min`}
 // Die Zeit des Tagesrätsels läuft nur, solange es sichtbar ist.
 // Spielstände: ein Platz je Kategorie. Die Uhr steht, solange nichts zu sehen ist.
-let away=false,held=0,slot,sd;
+let away=false,held=0,slot,sd,nr=0;
 function load(k){try{return JSON.parse(localStorage[k]||'null')}catch{return null}}
 function save(k,v){try{localStorage[k]=JSON.stringify(v)}catch{}}
 function keep(v){const a=load('klotzSaves')||{};if(v)a[slot]=v;else delete a[slot];save('klotzSaves',a)}
 function pause(){
   if(!start||away||inRace)return;
   const used=Math.round((Date.now()-start)/1000)*1000;
-  keep(done?null:{seed:sd,day:daily,lives,joker,used,cells:[...$('grid').querySelectorAll('td')].map(t=>['f','x','e','j'].filter(c=>t.classList.contains(c)).join(' '))});
+  keep(done?null:{nr,seed:sd,day:daily,lives,joker,used,cells:[...$('grid').querySelectorAll('td')].map(t=>['f','x','e','j'].filter(c=>t.classList.contains(c)).join(' '))});
   const d=daily&&load('klotzDaily');
   if(d&&d.day===daily&&!d.time)save('klotzDaily',{...d,used});
 }
@@ -327,6 +339,7 @@ function check(){
     if(!best()||s<best())best(s);
     if(daily)solved();
     record(true,s);
+    if(nr){advance(slot);submit(nr,s,3-lives)}
     show();
   }
 }
@@ -361,7 +374,12 @@ for(const s of [5,10,15]){
   $('sizes').append(b);
 }
 $('zoom').onclick=()=>{zoom=!zoom;$('zoom').ariaPressed=zoom;size()};
-$('new').onclick=()=>{slot=n+'-'+level;keep(null);if(!daily)start=0;newGame()};
+function advance(k){const a=load('klotzNr')||{};a[k]=nr+1;save('klotzNr',a)}
+$('new').onclick=()=>{
+  const k=n+'-'+level;
+  if(nr&&!(done&&lives))advance(k);
+  slot=k;keep(null);start=0;newGame();
+};
 ['Leicht','Mittel','Schwer'].forEach((t,i)=>{
   const b=document.createElement('button');b.textContent=t;b.ariaPressed=i===level;
   b.onclick=()=>{level=i;[...$('levels').children].forEach(c=>c.ariaPressed=c===b);newGame()};
@@ -537,10 +555,11 @@ showGame(false);
 // Login und Figur im eigenen Reiter
 $('prof').append($('acc'),$('profile'));
 $('profile').open=true;
-for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof'],['tabHelp','help']])$(id).onclick=()=>{
+for(const [id,view] of [['tabGame',''],['tabStats','stats'],['tabProf','prof'],['tabPlayers','players'],['tabHelp','help']])$(id).onclick=()=>{
   if(view==='stats'){renderStats();reports()}
   const m=document.querySelector('main');
-  m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');m.classList.toggle('help',view==='help');
+  m.classList.toggle('stats',view==='stats');m.classList.toggle('prof',view==='prof');m.classList.toggle('help',view==='help');m.classList.toggle('players',view==='players');
+  if(view==='players'||view==='prof')community(view);
   for(const b of $('tabs').children)b.ariaPressed=b.id===id;
 };
 ranking();
@@ -660,7 +679,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=15;
+const VERSION=16;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -715,6 +734,82 @@ $('copy').onclick=async()=>{
     $('copy').textContent='✅ Kopiert';
   }catch{$('copy').textContent='Kopieren nicht möglich'}
 };
+
+// Bestzeiten, Spieler und Awards
+let res=[];
+const pid=k=>`${n}-${cur}-${k}`;
+async function loadRes(){try{res=await rpc('results',{})||[]}catch{}}
+async function showRec(){
+  const paint_=()=>{
+    if(!nr){$('rec').textContent='';return}
+    const best=res.filter(r=>r.p===pid(nr)).sort((a,b)=>a.t-b.t)[0];
+    $('rec').textContent=`Rätsel #${nr}`+(best?` · 🏆 ${best.n} ${fmt(best.t)}`:' · noch ungelöst');
+  };
+  paint_();await loadRes();paint_();
+}
+async function submit(k,t,m){
+  if(!user){$('rec').textContent='Melde dich an, damit deine Zeit zählt.';return}
+  try{await rpc('result',{p_token:user.token,p_puzzle:pid(k),p_time:t,p_mistakes:m});await loadRes()}catch{}
+}
+setInterval(()=>{
+  if(document.hidden)return;
+  let t=load('klotzTime');if(!t||t.day!==today())t={day:today(),sec:0};
+  t.sec+=5;save('klotzTime',t);
+},5000);
+const parse=t=>{try{return JSON.parse(t)}catch{return null}};
+function awards(list){
+  const out={},add=(name,icon,text)=>(out[name]??=[]).push({icon,text});
+  const top=(score,icon,text)=>{const e=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>0)add(e[0],icon,text(e[1]))};
+  const best={},rec={},games={},time={},clean={};
+  for(const r of res){
+    if(!best[r.p]||r.t<best[r.p].t)best[r.p]=r;
+    games[r.n]=(games[r.n]||0)+1;if(!r.m)clean[r.n]=(clean[r.n]||0)+1;
+  }
+  Object.values(best).forEach(r=>rec[r.n]=(rec[r.n]||0)+1);
+  for(const u of list){const t=parse(u.time);if(t&&t.day===today())time[u.name]=+t.sec}
+  top(rec,'👑',v=>`Rekord-Royalty: ${v} Bestzeiten`);
+  top(games,'🐝',v=>`Fleißbiene: ${v} Rätsel gelöst`);
+  top(time,'🛋️',v=>`Couch-Kartoffel des Tages: ${fmt(v)} in der App`);
+  const sorted=[...res].sort((a,b)=>a.t-b.t);
+  if(sorted.length){
+    add(sorted[0].n,'⚡',`Turbofinger: kürzestes Spiel, ${fmt(sorted[0].t)}`);
+    const l=sorted.at(-1);add(l.n,'🐌',`Gemütliche Schnecke: längstes Spiel, ${fmt(l.t)}`);
+  }
+  for(const [name,c] of Object.entries(clean))add(name,'🎯',`Ohne Kratzer: ${c}× fehlerfrei`);
+  return out;
+}
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+const back=()=>{const b=el('button','←');b.onclick=()=>$('tabGame').click();return b};
+async function community(view){
+  const box=$('players');box.replaceChildren(back(),el('p','Lade …'));
+  let list;
+  try{await push();list=await rpc('players',{})||[];await loadRes()}catch{box.replaceChildren(back(),el('p','Spieler gerade nicht erreichbar.'));return}
+  const aw=awards(list);
+  if(view==='prof'){
+    $('awards')?.remove();if(!user)return;
+    const d=el('div');d.id='awards';d.append(el('h2','Deine Awards'));
+    for(const a of aw[user.name]||[])d.append(el('p',`${a.icon} ${a.text}`));
+    if(!aw[user.name])d.append(el('p','Noch keine. Ran an die Klötzchen!'));
+    $('prof').append(d);return;
+  }
+  const table=el('table');table.className='st';
+  const view_=el('div');
+  for(const u of list){
+    const tr=el('tr'),pic=el('td'),mine=aw[u.name]||[],status=parse(u.status)||'';
+    pic.innerHTML=avatar(parse(u.av));
+    tr.append(pic,el('td',u.name),el('td',status),el('td',mine.map(a=>a.icon).join('')));
+    tr.onclick=()=>{
+      const pic2=el('div'),stats=el('div'),close=el('button','← Alle Spieler');
+      pic2.innerHTML=avatar(parse(u.av));pic2.className='big';
+      stats.innerHTML=statsHtml(parse(u.stats)||{});
+      close.onclick=()=>community('players');
+      view_.replaceChildren(close,pic2,el('h2',u.name),el('p',status),...mine.map(a=>el('p',`${a.icon} ${a.text}`)),stats);
+      table.hidden=true;
+    };
+    table.append(tr);
+  }
+  box.replaceChildren(back(),el('h2','Spieler'),table,view_);
+}
 
 (async()=>{
   const db=await window.claude?.use('db'),user=await window.claude?.use('user');
