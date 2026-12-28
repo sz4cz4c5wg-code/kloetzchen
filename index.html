@@ -112,12 +112,15 @@ main.play nav{margin:3px 0}main.play #info,main.play #rec{margin:0;font-size:13p
 #top button{height:34px}#bar #zoom,#bar #joker{width:36px;height:36px;font-size:18px}main.play #bar{margin-bottom:0}
 th.ok,th span.ok{color:#a4babd}
 main.play #mode{margin:30px 0 0}main.play #actions{margin:48px 0 4px}
+h1{position:relative}#theme{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:38px;height:38px;padding:0;font-size:18px}
+html:root.dark{color-scheme:dark;--bg:#06262a;--card:#0c383e;--cell:#12474e;--ink:#e3f6f6;--line:#3d7c82;--pri:#1c9ca4;--dim:#86bcc0}
+.dark h1{background:linear-gradient(120deg,#0a4f55,#0f6b72)}.dark th{color:#8fe0e4}.dark th.ok,.dark th span.ok{color:#4d7478}
 </style>
 </head>
 <body>
 <main>
-<div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="pstat" aria-label="Statistik zu diesem Rätsel">📊</button><button id="bug2" aria-label="Fehler melden">🐞</button></div>
-<h1>Klötzchen</h1>
+<div id="top"><button id="back" aria-label="Zurück zum Menü">←</button><button id="pstat" aria-label="Statistik zu diesem Rätsel">📊</button><button id="bug2" aria-label="Fehler melden">🐞</button><button id="theme2" class="theme" aria-label="Hell oder dunkel">🌙</button></div>
+<h1>Klötzchen<button id="theme" class="theme" aria-label="Hell oder dunkel">🌙</button></h1>
 <div id="upd" class="card" hidden>Neue Version verfügbar! <button id="reload">↻ Aktualisieren</button></div>
 <nav id="tabs"><button id="tabGame" aria-pressed="true">Spiel</button><button id="tabStats" aria-pressed="false">Statistik</button><button id="tabProf" aria-pressed="false">Profil</button><button id="tabPlayers" aria-pressed="false" aria-label="Spieler">👥</button><button id="tabHelp" aria-pressed="false" aria-label="Anleitung">📖</button></nav>
 <section id="players" class="card"></section>
@@ -603,6 +606,14 @@ function openList(){
   }
   $('open').replaceChildren(head,nav);$('open').hidden=!list.length;
 }
+// Hell oder dunkel, wird auf dem Gerät gemerkt
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  document.querySelectorAll('.theme').forEach(b=>b.textContent=dark?'☀️':'🌙');
+}
+let dark=false;try{dark=localStorage.kDark==='1'}catch{}
+theme(dark);
+for(const id of ['theme','theme2'])$(id).onclick=()=>{dark=!dark;theme(dark);try{localStorage.kDark=dark?'1':''}catch{}};
 // Ohne Login gibt es genau ein Testspiel: 10×10 leicht
 const guest=()=>!load('kUser');
 function toLogin(){showGame(false);$('tabProf').click()}
@@ -747,7 +758,7 @@ setInterval(push,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
 
 // Bei jeder neuen Version wird diese Zahl erhöht.
-const VERSION=23;
+const VERSION=24;
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});
@@ -838,25 +849,18 @@ async function submit(k,t,m){
   if(!user){$('rec').textContent='Melde dich an, damit deine Zeit zählt.';return}
   try{await rpc('result',{p_token:user.token,p_puzzle:pid(k),p_time:t,p_mistakes:m});await showRec()}catch{}
 }
-setInterval(()=>{
-  if(document.hidden)return;
-  let t=load('klotzTime');if(!t||t.day!==today())t={day:today(),sec:0};
-  t.sec+=5;save('klotzTime',t);
-},5000);
 const parse=t=>{try{return JSON.parse(t)}catch{return null}};
-function awards(list){
+function awards(){
   const out={},add=(name,icon,text)=>(out[name]??=[]).push({icon,text});
   const top=(score,icon,text)=>{const e=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>0)add(e[0],icon,text(e[1]))};
-  const best={},rec={},games={},time={},clean={};
+  const best={},rec={},games={},clean={};
   for(const r of res){
     if(!best[r.p]||r.t<best[r.p].t)best[r.p]=r;
     games[r.n]=(games[r.n]||0)+1;if(!r.m)clean[r.n]=(clean[r.n]||0)+1;
   }
   Object.values(best).forEach(r=>rec[r.n]=(rec[r.n]||0)+1);
-  for(const u of list){const t=parse(u.time);if(t&&t.day===today())time[u.name]=+t.sec}
   top(rec,'👑',v=>`Rekord-Royalty: ${v} Bestzeiten`);
   top(games,'🐝',v=>`Fleißbiene: ${v} Rätsel gelöst`);
-  top(time,'🛋️',v=>`Couch-Kartoffel des Tages: ${fmt(v)} in der App`);
   const sorted=[...res].sort((a,b)=>a.t-b.t);
   if(sorted.length){
     add(sorted[0].n,'⚡',`Turbofinger: kürzestes Spiel, ${fmt(sorted[0].t)}`);
@@ -871,7 +875,7 @@ async function community(view){
   const box=$('players');box.replaceChildren(back(),el('p','Lade …'));
   let list;
   try{await push();list=await rpc('players',{})||[];await loadRes()}catch{box.replaceChildren(back(),el('p','Spieler gerade nicht erreichbar.'));return}
-  const aw=awards(list);
+  const aw=awards();
   if(view==='prof'){
     $('awards')?.remove();if(!user)return;
     const d=el('div');d.id='awards';d.append(el('h2','Deine Awards'));
